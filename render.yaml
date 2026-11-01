@@ -17,12 +17,10 @@ services:
           name: foodbridge-db
           property: connectionString
 
-  # 2. React Frontend Static Site
+  # 2. React Frontend Static Site (served globally via CDN, no region)
   - type: web
     name: foodbridge-frontend
     runtime: static
-    plan: free
-    region: oregon
     buildCommand: npm install && npm run build
     staticPublishPath: ./build
     envVars:
