@@ -1,6 +1,29 @@
 const CURRENT_USER_KEY = "fb-current-user";
 const LOCAL_USER_KEY = "user";
-const BASE_URL = process.env.REACT_APP_API_BASE_URL || "http://localhost:8000";
+
+export const getBaseUrl = () => {
+  let url = (process.env.REACT_APP_API_BASE_URL || "").trim();
+  if (!url) {
+    if (typeof window !== "undefined" && window.location) {
+      const hostname = window.location.hostname;
+      if (hostname === "localhost" || hostname === "127.0.0.1") {
+        return "http://localhost:8000";
+      }
+      if (hostname.includes("onrender.com")) {
+        return `https://${hostname.replace("-frontend", "-backend")}`;
+      }
+      if (hostname.includes("vercel.app") || hostname.includes("netlify.app")) {
+        return "https://foodbridge-backend.onrender.com";
+      }
+    }
+    return "http://localhost:8000";
+  }
+
+  if (!url.startsWith("http://") && !url.startsWith("https://")) {
+    url = `https://${url}`;
+  }
+  return url.replace(/\/+$/, "");
+};
 
 const getLocalCurrentUser = () => {
   const raw = localStorage.getItem(CURRENT_USER_KEY);
@@ -13,6 +36,7 @@ const getLocalCurrentUser = () => {
 };
 
 const storeLocalCurrentUser = (user) => {
+  if (!user) return null;
   localStorage.setItem(CURRENT_USER_KEY, JSON.stringify(user));
   localStorage.setItem(LOCAL_USER_KEY, JSON.stringify(user));
   return user;
@@ -35,16 +59,33 @@ export const normalizeRole = (role) => {
 };
 
 const request = async (path, options = {}) => {
-  const response = await fetch(`${BASE_URL}${path}`, {
-    credentials: "include",
-    headers: {
-      "Content-Type": "application/json",
-      ...(options.headers || {}),
-    },
-    ...options,
-  });
+  const targetUrl = `${getBaseUrl()}${path}`;
+  let response;
+  try {
+    response = await fetch(targetUrl, {
+      credentials: "include",
+      headers: {
+        "Content-Type": "application/json",
+        ...(options.headers || {}),
+      },
+      ...options,
+    });
+  } catch (err) {
+    throw new Error("Unable to connect to server. Please check your internet connection.");
+  }
 
-  const data = await response.json().catch(() => ({}));
+  const contentType = (typeof response?.headers?.get === "function" ? response.headers.get("content-type") : "") || "";
+  let data = {};
+  if (!contentType || contentType.includes("application/json")) {
+    data = await response.json().catch(() => ({}));
+  } else {
+    // If the server returned HTML (static routing rewrite instead of API response)
+    if (!response.ok) {
+      throw new Error(`Server returned error (${response.status})`);
+    }
+    throw new Error("Invalid server response. Please verify backend connection.");
+  }
+
   if (!response.ok) {
     throw new Error(data.error || "Request failed");
   }
@@ -61,6 +102,11 @@ export const register = async (userData) => {
     method: "POST",
     body: JSON.stringify(normalizedUserData),
   });
+
+  if (!data?.user) {
+    throw new Error(data?.error || "Registration failed. No user returned.");
+  }
+
   storeLocalCurrentUser(data.user);
   return data;
 };
@@ -70,6 +116,11 @@ export const login = async (email, password, role) => {
     method: "POST",
     body: JSON.stringify({ email, password, role: normalizeRole(role) }),
   });
+
+  if (!response?.user) {
+    throw new Error(response?.error || "Invalid email or password.");
+  }
+
   storeLocalCurrentUser(response.user);
   return response;
 };

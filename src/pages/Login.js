@@ -57,12 +57,12 @@ export default function Login() {
       const res = await login(formData.email.trim().toLowerCase(), formData.password, selectedRole);
       setSubmitting(false);
 
-      if (!res || res.error) {
-        setServerError(res?.error || "Login failed");
+      if (!res || !res.user) {
+        setServerError(res?.error || "Invalid email or password. Please check your credentials.");
         return;
       }
 
-      const roleValue = res?.user?.role || selectedRole;
+      const roleValue = res.user.role || selectedRole;
       const getTargetRoute = (role) => {
         const normalizedRole = normalizeRole(role);
         if (normalizedRole === "Donor") return "/donor";
@@ -74,7 +74,7 @@ export default function Login() {
       navigate(getTargetRoute(roleValue), { replace: true });
     } catch (error) {
       setSubmitting(false);
-      setServerError(error.message || "Login failed");
+      setServerError(error.message || "Invalid email or password.");
     }
   };
 
@@ -152,7 +152,13 @@ export default function Login() {
             <div className="form-group">
               <div className="label-row">
                 <label>Password</label>
-                <a href="#">Forgot?</a>
+                <button
+                  type="button"
+                  className="forgot-btn"
+                  onClick={() => alert("Please contact support at support@foodbridge.org to reset your credentials.")}
+                >
+                  Forgot?
+                </button>
               </div>
               <div className="input-wrap">
                 <Lock className="input-icon" />

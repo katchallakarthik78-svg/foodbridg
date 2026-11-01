@@ -73,40 +73,12 @@ function Home() {
             Bridging the gap between food surplus and communities in need. 
             Join us to reduce waste and feed families.
           </p>
-                              <div style={{ marginTop: "15px", marginBottom: "55px" }}> {/* Changed spacing here */}
-            <Link to="/login">
-              <button
-                style={{
-                  padding: "20px 48px",
-                  marginRight: "24px",
-                  fontSize: "22px",
-                  fontWeight: "700",
-                  backgroundColor: "#2d6a4f",
-                  color: "white",
-                  border: "none",
-                  borderRadius: "10px",
-                  cursor: "pointer",
-                }}
-              >
-                Login
-              </button>
+          <div className="hero-cta-group">
+            <Link to="/login" className="cta-link">
+              <button className="cta-btn cta-btn-login">Login</button>
             </Link>
-
-            <Link to="/signup">
-              <button
-                style={{
-                  padding: "20px 48px",
-                  fontSize: "22px",
-                  fontWeight: "700",
-                  backgroundColor: "#f4a261",
-                  color: "white",
-                  border: "none",
-                  borderRadius: "10px",
-                  cursor: "pointer",
-                }}
-              >
-                Signup
-              </button>
+            <Link to="/signup" className="cta-link">
+              <button className="cta-btn cta-btn-signup">Sign Up</button>
             </Link>
           </div>
 

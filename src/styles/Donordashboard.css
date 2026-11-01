@@ -240,3 +240,120 @@ body{
   background:#f3e5f5;
   color:#7b1fa2;
 }
+
+/* Mobile & Tablet Responsiveness for Donor Dashboard */
+@media (max-width: 900px) {
+  .stats {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 16px;
+  }
+
+  .analytics-section,
+  .chart-row {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 768px) {
+  .dashboard {
+    flex-direction: column;
+  }
+
+  .content {
+    padding: 16px 12px;
+  }
+
+  .topbar {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 16px 14px;
+    margin-bottom: 20px;
+    gap: 14px;
+    border-radius: 16px;
+  }
+
+  .brand {
+    text-align: center;
+  }
+
+  .brand h1 {
+    font-size: 24px;
+  }
+
+  .nav-actions {
+    width: 100%;
+    display: flex;
+    gap: 6px;
+  }
+
+  .create-btn,
+  .reward-btn,
+  .profile-btn {
+    flex: 1;
+    padding: 10px 6px;
+    font-size: 12px;
+    text-align: center;
+    border-radius: 10px;
+  }
+
+  .stats {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+    margin-bottom: 20px;
+  }
+
+  .stat-card {
+    padding: 14px;
+    border-radius: 14px;
+  }
+
+  .stat-card h3 {
+    font-size: 26px !important;
+  }
+
+  .stat-card p {
+    font-size: 13px;
+  }
+
+  .analytics {
+    padding: 14px;
+    border-radius: 16px;
+  }
+
+  .chart-card {
+    padding: 14px;
+    border-radius: 16px;
+  }
+
+  .search-box {
+    width: 100% !important;
+    font-size: 14px;
+    padding: 12px 14px;
+    margin: 12px 0 16px;
+  }
+
+  .filter-tabs {
+    gap: 8px;
+    margin-bottom: 18px;
+  }
+
+  .tab {
+    padding: 7px 14px;
+    font-size: 13px;
+  }
+
+  .donations-grid {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+}
+
+@media (max-width: 420px) {
+  .stats {
+    grid-template-columns: 1fr;
+  }
+
+  .nav-actions {
+    flex-direction: column;
+  }
+}

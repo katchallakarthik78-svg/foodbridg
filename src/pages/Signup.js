@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import myImage from "../assets/vegiee.jpg";
 import { register } from "../api";
+import "./Signup.css";
 
 const REQUIRED_MARK = "*";
-
 
 const RegisterPage = () => {
   const navigate = useNavigate();
@@ -16,6 +16,8 @@ const RegisterPage = () => {
     password: '',
     confirmPassword: ''
   });
+  const [submitting, setSubmitting] = useState(false);
+  const [errorMessage, setErrorMessage] = useState("");
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -35,147 +37,110 @@ const RegisterPage = () => {
     }));
   };
 
- const handleSubmit = async (e) => {
-  e.preventDefault();
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setErrorMessage("");
 
-  if (!/^[0-9]{10}$/.test(formData.phoneNumber)) {
-    alert("Phone number must be exactly 10 digits");
-    return;
-  }
-
-  if (formData.password !== formData.confirmPassword) {
-    alert("Passwords do not match");
-    return;
-  }
-
-  try {
-    await register({
-      fullName: formData.fullName,
-      email: formData.email,
-      phone: formData.phoneNumber,
-      password: formData.password,
-      role: formData.userType,
-      joined: new Date().toLocaleDateString(),
-    });
-
-    alert("Registration Successful");
-
-    if (formData.userType === "Donor") {
-      navigate("/donor");
-    } else if (formData.userType === "Receiver") {
-      navigate("/receiver");
-    } else if (formData.userType === "Volunteer") {
-      navigate("/volunteer");
+    if (!/^[0-9]{10}$/.test(formData.phoneNumber)) {
+      setErrorMessage("Phone number must be exactly 10 digits");
+      return;
     }
-  } catch (error) {
-    alert(error.message || "Registration failed. Please try again.");
-  }
-};
+
+    if (formData.password !== formData.confirmPassword) {
+      setErrorMessage("Passwords do not match");
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      const res = await register({
+        fullName: formData.fullName,
+        email: formData.email,
+        phone: formData.phoneNumber,
+        password: formData.password,
+        role: formData.userType,
+        joined: new Date().toLocaleDateString(),
+      });
+
+      setSubmitting(false);
+
+      if (!res || !res.user) {
+        setErrorMessage(res?.error || "Registration failed. Please try again.");
+        return;
+      }
+
+      if (formData.userType === "Donor") {
+        navigate("/donor");
+      } else if (formData.userType === "Receiver") {
+        navigate("/receiver");
+      } else if (formData.userType === "Volunteer") {
+        navigate("/volunteer");
+      } else {
+        navigate("/dashboard");
+      }
+    } catch (error) {
+      setSubmitting(false);
+      setErrorMessage(error.message || "Registration failed. Please try again.");
+    }
+  };
 
   return (
-    <div style={styles.container}>
+    <div className="signup-container">
       {/* Left Column: Background Image with Overlay Text */}
-      <main style={styles.overlay}>
-              <h1 style={styles.overlayText}>we can end hunger</h1>
-              <img
-        src={myImage}
-        alt="street food"
-        style={{
-          position: "absolute",
-          left: 0,
-          top: 0,
-          width: "100%",
-          height: "100%",
-          maxwidth:"90px",
-          objectFit: "cover",
-          objectPosition: "left center"
-        }}
-      />
-            </main>
-    
+      <aside className="signup-overlay">
+        <img
+          src={myImage}
+          alt="Street food community sharing"
+          className="signup-overlay-img"
+        />
+        <div className="signup-overlay-content">
+          <h1 className="signup-overlay-title">We can end hunger together</h1>
+          <p className="signup-overlay-subtitle">
+            Connecting surplus food from donors to communities and shelters in real-time.
+          </p>
+        </div>
+      </aside>
 
       {/* Right Column: Registration Form */}
-      <div style={styles.formColumn}>
-        <div style={styles.formWrapper}>
-          <h2 style={styles.title}>Create an Account</h2>
-          <div style={styles.roleContainer}>
-  <label style={styles.label}>I Want To {REQUIRED_MARK}</label>
+      <main className="signup-form-column">
+        <div className="signup-form-wrapper">
+          <h2 className="signup-title">Create an Account</h2>
+          <p className="signup-subtitle">Join the mission to eliminate food waste</p>
 
-  <div style={styles.roleButtons}>
-    <button
-      type="button"
-      onClick={() =>
-        setFormData({
-          ...formData,
-          userType: "Donor"
-        })
-      }
-      style={{
-        ...styles.roleBtn,
-        backgroundColor:
-          formData.userType === "Donor"
-            ? "#2e7d32"
-            : "#ffffff",
-        color:
-          formData.userType === "Donor"
-            ? "#ffffff"
-            : "#333333"
-      }}
-    >
-      🍱 Donate Food
-    </button>
+          <div className="signup-role-container">
+            <label className="signup-label">I Want To {REQUIRED_MARK}</label>
 
-    <button
-      type="button"
-      onClick={() =>
-        setFormData({
-          ...formData,
-          userType: "Receiver"
-        })
-      }
-      style={{
-        ...styles.roleBtn,
-        backgroundColor:
-          formData.userType === "Receiver"
-            ? "#ff9800"
-            : "#ffffff",
-        color:
-          formData.userType === "Receiver"
-            ? "#ffffff"
-            : "#333333"
-      }}
-    >
-      🍽 NGO
-    </button>
-    <button
-      type="button"
-      onClick={() =>
-        setFormData({
-          ...formData,
-          userType: "Volunteer"
-        })
-      }
-      style={{
-        ...styles.roleBtn,
-        backgroundColor:
-          formData.userType === "Volunteer"
-            ? "#1565c0"
-            : "#ffffff",
-        color:
-          formData.userType === "Volunteer"
-            ? "#ffffff"
-            : "#333333"
-      }}
-    >
-      👤Volunteer
-    </button>
-  </div>
-</div>
+            <div className="signup-role-buttons">
+              <button
+                type="button"
+                onClick={() => setFormData(prev => ({ ...prev, userType: "Donor" }))}
+                className={`signup-role-btn ${formData.userType === "Donor" ? "active-donor" : ""}`}
+              >
+                🍱 Donate Food
+              </button>
 
-          <form onSubmit={handleSubmit} style={styles.form}>
+              <button
+                type="button"
+                onClick={() => setFormData(prev => ({ ...prev, userType: "Receiver" }))}
+                className={`signup-role-btn ${formData.userType === "Receiver" ? "active-receiver" : ""}`}
+              >
+                🍽 NGO / Shelter
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setFormData(prev => ({ ...prev, userType: "Volunteer" }))}
+                className={`signup-role-btn ${formData.userType === "Volunteer" ? "active-volunteer" : ""}`}
+              >
+                👤 Volunteer
+              </button>
+            </div>
+          </div>
+
+          <form onSubmit={handleSubmit} className="signup-form">
             {/* Full Name Input */}
-            <div style={styles.inputGroup}>
-              <label htmlFor="fullName" style={styles.label}>Full Name {REQUIRED_MARK}</label>
+            <div className="signup-input-group">
+              <label htmlFor="fullName" className="signup-label">Full Name {REQUIRED_MARK}</label>
               <input
                 type="text"
                 id="fullName"
@@ -184,13 +149,13 @@ const RegisterPage = () => {
                 value={formData.fullName}
                 onChange={handleChange}
                 required
-                style={styles.input}
+                className="signup-input"
               />
             </div>
 
             {/* Email Input */}
-            <div style={styles.inputGroup}>
-              <label htmlFor="email" style={styles.label}>Email Address {REQUIRED_MARK}</label>
+            <div className="signup-input-group">
+              <label htmlFor="email" className="signup-label">Email Address {REQUIRED_MARK}</label>
               <input
                 type="email"
                 id="email"
@@ -199,28 +164,28 @@ const RegisterPage = () => {
                 value={formData.email}
                 onChange={handleChange}
                 required
-                style={styles.input}
+                className="signup-input"
               />
             </div>
 
             {/* Phone Number Input */}
-            <div style={styles.inputGroup}>
-              <label htmlFor="phoneNumber" style={styles.label}>Phone Number {REQUIRED_MARK}</label>
+            <div className="signup-input-group">
+              <label htmlFor="phoneNumber" className="signup-label">Phone Number {REQUIRED_MARK}</label>
               <input
                 type="tel"
                 id="phoneNumber"
                 name="phoneNumber"
-                placeholder="Enter phone number"
+                placeholder="10-digit mobile number"
                 value={formData.phoneNumber}
                 onChange={handleChange}
                 required
-                style={styles.input}
+                className="signup-input"
               />
             </div>
 
             {/* Password Input */}
-            <div style={styles.inputGroup}>
-              <label htmlFor="password" style={styles.label}>Password {REQUIRED_MARK}</label>
+            <div className="signup-input-group">
+              <label htmlFor="password" className="signup-label">Password {REQUIRED_MARK}</label>
               <input
                 type="password"
                 id="password"
@@ -229,13 +194,13 @@ const RegisterPage = () => {
                 value={formData.password}
                 onChange={handleChange}
                 required
-                style={styles.input}
+                className="signup-input"
               />
             </div>
 
             {/* Confirm Password Input */}
-            <div style={styles.inputGroup}>
-              <label htmlFor="confirmPassword" style={styles.label}>Confirm Password {REQUIRED_MARK}</label>
+            <div className="signup-input-group">
+              <label htmlFor="confirmPassword" className="signup-label">Confirm Password {REQUIRED_MARK}</label>
               <input
                 type="password"
                 id="confirmPassword"
@@ -244,155 +209,38 @@ const RegisterPage = () => {
                 value={formData.confirmPassword}
                 onChange={handleChange}
                 required
-                style={styles.input}
+                className="signup-input"
               />
             </div>
 
+            {errorMessage && (
+              <div style={{
+                color: '#b91c1c',
+                backgroundColor: '#fef2f2',
+                border: '1px solid #fecaca',
+                padding: '10px 12px',
+                borderRadius: '8px',
+                fontSize: '0.88rem',
+                fontWeight: '600'
+              }}>
+                {errorMessage}
+              </div>
+            )}
+
             {/* Submit Button */}
-            <button type="submit" style={styles.submitButton}>
-              Register
+            <button type="submit" className="signup-submit-btn" disabled={submitting}>
+              {submitting ? "Creating Account..." : "Register"}
             </button>
           </form>
 
           {/* Login Redirection link */}
-          <p style={styles.footerText}>
-  Already have an account?
-  <a href="/login" style={styles.link}> Login</a>
-</p>
+          <p className="signup-footer-text">
+            Already have an account? <Link to="/login" className="signup-link">Login</Link>
+          </p>
         </div>
-      </div>
+      </main>
     </div>
   );
 };
 
-// Inline CSS Styles matching the targeted UI panel
-const styles = {
-  container: {
-    display: 'flex',
-    width: '100vw',
-    height: '100vh',
-    fontFamily: "'Segoe UI', Tahoma, Geneva, Verdana, sans-serif",
-    backgroundColor: '#FFF8DC',
-    overflow: 'hidden',
-  },
- roleContainer: {
-  marginBottom: "20px",
-},
-
-roleButtons: {
-  display: "flex",
-  gap: "10px",
-  marginTop: "8px",
-},
-
-roleBtn: {
-  flex: 1,
-  padding: "12px",
-  border: "1px solid #ddd",
-  borderRadius: "8px",
-  cursor: "pointer",
-  fontWeight: "600",
-  transition: "0.3s",
-},
-  overlay: {
-    flex: 0.9
-  ,
-      position: 'relative',
-      background: `linear-gradient(
-        rgba(0, 0, 0, 0.4),
-        rgba(0, 0, 0, 0.4)
-      ), url(${myImage})`,
-      backgroundSize: 'cover',
-      backgroundPosition: 'left center',
-      backgroundRepeat: 'no-repeat',
-      display: 'flex',
-      alignItems: 'flex-end',
-      padding: '60px',
-    },
-  overlayText: {
-   color: '#1e0303',
-    fontSize: '2.5rem',
-    fontWeight: 700,
-    lineHeight: 1.3,
-    maxWidth: '400px',
-    textShadow: '0 4px 10px rgba(0,0,0,0.3)',
-  },
-  formColumn: {
-    flex: 1,
-    display: 'flex',
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: '40px',
-    overflowY: 'auto',
-  },
-  formWrapper: {
-    width: '100%',
-    maxWidth: '400px',
-    margin: '0 auto',
-  },
-  title: {
-    fontSize: '2rem',
-    color: '#1a1a1a',
-    margin: '0 0 8px 0',
-    fontWeight: '700',
-  },
-  subtitle: {
-    fontSize: '0.95rem',
-    color: '#666666',
-    margin: '0 0 24px 0',
-  },
-  form: {
-    display: 'flex',
-    flexDirection: 'column',
-    gap: '16px',
-  },
-  inputGroup: {
-    marginBottom: '20px',
-  },
-  label: {
-    display: 'block',
-    fontSize: '0.85rem',
-    fontWeight: 500,
-    color: '#212121',
-    marginBottom: '8px',
-  },
-  inputWrapper: {
-    position: 'relative',
-  },
-  input: {
-    width: '100%',
-    padding: '14px 16px',
-    border: '1px solid #e0e0e0',
-    borderRadius: '8px',
-    fontSize: '0.95rem',
-    outline: 'none',
-    boxSizing: 'border-box',
-  },
-  submitButton: {
-    backgroundColor: '#1b7431', // Theme green color from UI
-    color: '#ffffff',
-    padding: '12px',
-    fontSize: '1rem',
-    fontWeight: '600',
-    border: 'none',
-    borderRadius: '6px',
-    cursor: 'pointer',
-    marginTop: '10px',
-    transition: 'background-color 0.2s',
-
-  },
-  footerText: {
-    textAlign: 'center',
-    fontSize: '0.9rem',
-    color: '#555555',
-    marginTop: '20px',
-  },
-  link: {
-    color: '#1b7431',
-    textDecoration: 'none',
-    fontWeight: '600',
-  },
-};
-
 export default RegisterPage;
-

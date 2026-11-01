@@ -711,3 +711,160 @@ body{
 .modal-confirm:hover {
   background: #1f3b23;
 }
+
+/* Mobile & Tablet Responsiveness for Receiver / NGO Dashboard */
+@media (max-width: 900px) {
+  .stats {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 16px;
+  }
+
+  .analytics-section,
+  .chart-row {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 768px) {
+  .dashboard {
+    flex-direction: column;
+  }
+
+  .content {
+    padding: 16px 12px;
+  }
+
+  .topbar {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 16px 14px;
+    margin-bottom: 20px;
+    gap: 14px;
+    border-radius: 16px;
+  }
+
+  .brand {
+    text-align: center;
+  }
+
+  .brand h1 {
+    font-size: 24px;
+  }
+
+  .nav-actions {
+    width: 100%;
+    justify-content: stretch;
+    gap: 8px;
+  }
+
+  .browse-btn,
+  .profile-btn {
+    flex: 1;
+    padding: 10px 8px;
+    font-size: 13px;
+    text-align: center;
+    border-radius: 10px;
+  }
+
+  .ngo-action-row {
+    margin: 8px 0 16px;
+  }
+
+  .volunteer-list-btn {
+    width: 100%;
+    padding: 11px;
+    font-size: 14px;
+  }
+
+  .volunteer-network-panel {
+    padding: 14px 12px;
+    border-radius: 14px;
+  }
+
+  .volunteer-list-grid {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .stats {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+    margin-bottom: 20px;
+  }
+
+  .stat-card {
+    padding: 14px;
+    border-radius: 14px;
+  }
+
+  .stat-card h3 {
+    font-size: 26px !important;
+  }
+
+  .stat-card p {
+    font-size: 13px;
+  }
+
+  .analytics {
+    padding: 14px;
+    border-radius: 16px;
+  }
+
+  .chart-card {
+    padding: 14px;
+    border-radius: 16px;
+  }
+
+  .search-box {
+    width: 100%;
+    font-size: 14px;
+    padding: 12px 14px;
+    margin: 12px 0 16px;
+  }
+
+  .filter-tabs {
+    gap: 8px;
+    margin-bottom: 18px;
+  }
+
+  .tab {
+    padding: 7px 14px;
+    font-size: 13px;
+  }
+
+  .receiver-grid {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  .donor-detail-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+  }
+
+  .modal-card {
+    width: 94%;
+    max-width: 440px;
+    padding: 16px;
+    max-height: 90vh;
+    overflow-y: auto;
+    border-radius: 16px;
+  }
+
+  .modal-buttons {
+    flex-direction: column;
+    gap: 8px;
+  }
+}
+
+@media (max-width: 420px) {
+  .stats {
+    grid-template-columns: 1fr;
+  }
+
+  .impact-stats {
+    flex-direction: column;
+    gap: 8px;
+  }
+}
