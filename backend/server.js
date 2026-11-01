@@ -19,9 +19,16 @@ app.use(
 );
 app.use(bodyParser.json({ limit: "10mb" }));
 
+const isRemoteDb = Boolean(
+  process.env.DATABASE_URL &&
+    !process.env.DATABASE_URL.includes("localhost") &&
+    !process.env.DATABASE_URL.includes("127.0.0.1")
+);
+
 const pool = new Pool({
   connectionString:
     process.env.DATABASE_URL || "postgresql://postgres@localhost:5432/foodbridge",
+  ssl: isRemoteDb ? { rejectUnauthorized: false } : false,
 });
 
 const ensureTables = async () => {
@@ -582,9 +589,9 @@ app.put("/api/requests/:id", async (req, res) => {
 const startServer = async () => {
   try {
     await ensureTables();
-    // Bind to localhost explicitly to avoid exposing the dev server on the network
-    app.listen(port, "127.0.0.1", () => {
-      console.log(`Backend listening on http://127.0.0.1:${port}`);
+    const host = process.env.HOST || (process.env.NODE_ENV === "production" ? "0.0.0.0" : "127.0.0.1");
+    app.listen(port, host, () => {
+      console.log(`Backend listening on http://${host}:${port}`);
     });
   } catch (error) {
     console.error("Failed to start server", error);
