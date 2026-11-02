@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { Eye, EyeOff } from "lucide-react";
 import myImage from "../assets/vegiee.jpg";
 import { register } from "../api";
 
@@ -8,6 +9,8 @@ const REQUIRED_MARK = "*";
 
 const RegisterPage = () => {
   const navigate = useNavigate();
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [formData, setFormData] = useState({
     userType: 'Donor',
     fullName: '',
@@ -221,31 +224,51 @@ const RegisterPage = () => {
             {/* Password Input */}
             <div style={styles.inputGroup}>
               <label htmlFor="password" style={styles.label}>Password {REQUIRED_MARK}</label>
-              <input
-                type="password"
-                id="password"
-                name="password"
-                placeholder="Create a password"
-                value={formData.password}
-                onChange={handleChange}
-                required
-                style={styles.input}
-              />
+              <div style={styles.inputWrapper}>
+                <input
+                  type={showPassword ? "text" : "password"}
+                  id="password"
+                  name="password"
+                  placeholder="Create a password"
+                  value={formData.password}
+                  onChange={handleChange}
+                  required
+                  style={{ ...styles.input, paddingRight: "44px" }}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  style={styles.passwordToggle}
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                >
+                  {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                </button>
+              </div>
             </div>
 
             {/* Confirm Password Input */}
             <div style={styles.inputGroup}>
               <label htmlFor="confirmPassword" style={styles.label}>Confirm Password {REQUIRED_MARK}</label>
-              <input
-                type="password"
-                id="confirmPassword"
-                name="confirmPassword"
-                placeholder="Confirm password"
-                value={formData.confirmPassword}
-                onChange={handleChange}
-                required
-                style={styles.input}
-              />
+              <div style={styles.inputWrapper}>
+                <input
+                  type={showConfirmPassword ? "text" : "password"}
+                  id="confirmPassword"
+                  name="confirmPassword"
+                  placeholder="Confirm password"
+                  value={formData.confirmPassword}
+                  onChange={handleChange}
+                  required
+                  style={{ ...styles.input, paddingRight: "44px" }}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowConfirmPassword((prev) => !prev)}
+                  style={styles.passwordToggle}
+                  aria-label={showConfirmPassword ? "Hide confirm password" : "Show confirm password"}
+                >
+                  {showConfirmPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                </button>
+              </div>
             </div>
 
             {/* Submit Button */}
@@ -358,6 +381,23 @@ roleBtn: {
   },
   inputWrapper: {
     position: 'relative',
+    display: 'flex',
+    alignItems: 'center',
+  },
+  passwordToggle: {
+    position: 'absolute',
+    right: '12px',
+    top: '50%',
+    transform: 'translateY(-50%)',
+    background: 'transparent',
+    border: 'none',
+    cursor: 'pointer',
+    color: '#64748b',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: '4px',
+    zIndex: 2,
   },
   input: {
     width: '100%',

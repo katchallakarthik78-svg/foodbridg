@@ -1,9 +1,21 @@
 import React, { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import RewardPopup from "../components/RewardPopup";
 import { rarityStyles } from "../components/RewardsData";
+import { getCurrentUser } from "../api";
 import "../styles/Rewards.css";
 
 function Rewards() {
+  const navigate = useNavigate();
+  const currentUser = getCurrentUser() || {};
+  const role = (currentUser.role || "Donor").toLowerCase();
+  const dashboardPath =
+    role.includes("volunteer") || role.includes("hero")
+      ? "/volunteer"
+      : role.includes("receiver") || role.includes("ngo")
+      ? "/ngo"
+      : "/donor";
+
   const [showMysteryBox, setShowMysteryBox] = useState(false);
   const [redeemedRewards, setRedeemedRewards] = useState([]);
   const [selectedReward, setSelectedReward] = useState(null);
@@ -34,6 +46,16 @@ function Rewards() {
 
   return (
     <div className="rewards-container">
+      {/* Top Navigation Bar with Back Button */}
+      <div className="rewards-topbar">
+        <button className="rewards-back-btn" onClick={() => navigate(dashboardPath)}>
+          ← Back to Main Dashboard
+        </button>
+        <div className="rewards-user-pill" onClick={() => navigate("/profile")}>
+          👤 {currentUser.fullName || currentUser.full_name || "Profile"}
+        </div>
+      </div>
+
       {/* Premium Mystery Box Popup */}
       <RewardPopup 
         isOpen={showMysteryBox} 
@@ -143,6 +165,15 @@ function Rewards() {
               }}>
                 {selectedReward.rarity.toUpperCase()} REWARD
               </div>
+              <button
+                className="modal-return-dashboard-btn"
+                onClick={() => {
+                  setShowRewardDetail(false);
+                  navigate(dashboardPath);
+                }}
+              >
+                ← Return to Dashboard
+              </button>
             </div>
           </div>
         </div>
@@ -154,6 +185,9 @@ function Rewards() {
           <h2>🎁 Give More, Earn More!</h2>
           <p>The more you donate, the more rewards you unlock.</p>
         </div>
+        <button className="banner-return-btn" onClick={() => navigate(dashboardPath)}>
+          ← Back to Main Dashboard
+        </button>
       </div>
     </div>
   );

@@ -25,7 +25,9 @@ const normalizeRequest = (request) => {
     donor_name: request?.donorName || request?.donor_name || "Donor partner",
     donor_phone: request?.donorPhone || request?.donor_phone || request?.phone || request?.mobileNumber || "",
     donor_email: request?.donorEmail || request?.donor_email || request?.email || "",
-    notes: request?.notes || "",
+    category: request?.category || request?.request_data?.category || "Prepared Food",
+    image: request?.image || request?.request_data?.image || "",
+    notes: request?.notes || request?.request_data?.notes || "",
     ngo_name: request?.ngo_name || request?.ngoName || request?.source || "NGO recipient",
     quantity: request?.quantity || request?.serves || "N/A",
     pickup_address: request?.pickup_address || request?.address || request?.location || "Pickup address not provided",
@@ -132,6 +134,7 @@ export default function VolunteerDashboard() {
   const [opportunities, setOpportunities] = useState([]);
   const [myPickups, setMyPickups] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [selectedOrder, setSelectedOrder] = useState(null);
 
   const currentUser = getCurrentUser() || {};
   const email = currentUser.email || location?.state?.email || "hero@foodbridge.org";
@@ -455,6 +458,7 @@ export default function VolunteerDashboard() {
                   <div><strong>Time:</strong> {item.pickup_time}</div>
                 </div>
                 <div className="opportunity-actions">
+                  <button className="btn-secondary btn-order-details" onClick={() => setSelectedOrder(item)}>📋 Order Details</button>
                   <button className="btn-secondary" onClick={() => openRoute(item)}>Open in Maps</button>
                   <button className="btn-primary" onClick={() => handleAccept(item.id)}>Accept Pickup</button>
                 </div>
@@ -521,6 +525,7 @@ export default function VolunteerDashboard() {
                   </div>
 
                   <div className="opportunity-actions">
+                    <button className="btn-secondary btn-order-details" onClick={() => setSelectedOrder(item)}>📋 Order Details</button>
                     <button className="btn-secondary" onClick={() => openRoute(item)}>Open in Maps</button>
                     {nextStatus ? (
                       <button className="btn-primary" onClick={() => handleStatusUpdate(item.id, nextStatus)}>
@@ -570,6 +575,125 @@ export default function VolunteerDashboard() {
             ))}
           </div>
         </section>
+      )}
+
+      {selectedOrder && (
+        <div className="order-modal-overlay" onClick={() => setSelectedOrder(null)}>
+          <div className="order-modal-card" onClick={(e) => e.stopPropagation()}>
+            <div className="order-modal-header">
+              <div>
+                <h2>📦 Order Details #{selectedOrder.id}</h2>
+                <span className="order-status-pill">
+                  {(selectedOrder.status || '').replace('_', ' ').toUpperCase()}
+                </span>
+              </div>
+              <button className="order-modal-close" onClick={() => setSelectedOrder(null)}>✕</button>
+            </div>
+
+            <div className="order-modal-body">
+              {selectedOrder.image && (
+                <div className="order-modal-img-wrap">
+                  <img src={selectedOrder.image} alt={selectedOrder.food_name} />
+                </div>
+              )}
+
+              <div className="order-section">
+                <h3>🍲 Food Item Details</h3>
+                <div className="order-grid">
+                  <div><strong>Food Name:</strong> {selectedOrder.food_name}</div>
+                  <div><strong>Quantity:</strong> {selectedOrder.quantity}</div>
+                  <div><strong>Category:</strong> {selectedOrder.category || "Food Donation"}</div>
+                  <div><strong>Impact:</strong> ~{selectedOrder.meals_saved} meals saved</div>
+                  <div><strong>Hero Points:</strong> +{selectedOrder.reward_points} PTS</div>
+                </div>
+              </div>
+
+              <div className="order-section donor-highlight-section">
+                <h3>👤 Donor (Pickup) Information</h3>
+                <div className="order-grid">
+                  <div><strong>Donor Name:</strong> {selectedOrder.donor_name}</div>
+                  <div>
+                    <strong>Phone:</strong>{" "}
+                    {selectedOrder.donor_phone ? (
+                      <a href={`tel:${selectedOrder.donor_phone}`} className="order-call-link">
+                        📞 {selectedOrder.donor_phone} (Call Donor)
+                      </a>
+                    ) : (
+                      "Not provided"
+                    )}
+                  </div>
+                  <div>
+                    <strong>Email:</strong>{" "}
+                    {selectedOrder.donor_email ? (
+                      <a href={`mailto:${selectedOrder.donor_email}`} className="order-link">
+                        ✉️ {selectedOrder.donor_email}
+                      </a>
+                    ) : (
+                      "Not provided"
+                    )}
+                  </div>
+                  <div className="full-width">
+                    <strong>Pickup Address:</strong> {selectedOrder.pickup_address}
+                  </div>
+                  <div><strong>Pickup Time:</strong> {selectedOrder.pickup_time}</div>
+                  {selectedOrder.notes && (
+                    <div className="full-width">
+                      <strong>Donor Note:</strong> <em>"{selectedOrder.notes}"</em>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              <div className="order-section ngo-highlight-section">
+                <h3>🏢 NGO / Delivery Recipient</h3>
+                <div className="order-grid">
+                  <div><strong>NGO / Recipient:</strong> {selectedOrder.ngo_name}</div>
+                  <div className="full-width"><strong>Dropoff Address:</strong> {selectedOrder.dropoff_address}</div>
+                  <div>
+                    <strong>Distance:</strong>{" "}
+                    {selectedOrder.live_distance_km ? `${selectedOrder.live_distance_km.toFixed(1)} km` : selectedOrder.distance_km ? `${selectedOrder.distance_km.toFixed(1)} km` : "Pending calculation"}
+                  </div>
+                  <div><strong>ETA:</strong> {selectedOrder.live_eta_minutes ? `~${selectedOrder.live_eta_minutes} min` : "Tracking unavailable"}</div>
+                </div>
+              </div>
+            </div>
+
+            <div className="order-modal-footer">
+              <button className="btn-secondary" onClick={() => openRoute(selectedOrder)}>
+                🗺️ Open Route in Maps
+              </button>
+              {selectedOrder.status === "accepted" && (
+                <button
+                  className="btn-primary"
+                  onClick={() => {
+                    handleAccept(selectedOrder.id);
+                    setSelectedOrder(null);
+                  }}
+                >
+                  🚚 Accept Pickup
+                </button>
+              )}
+              {selectedOrder.status !== "accepted" && selectedOrder.status !== "delivered" && (
+                <button
+                  className="btn-primary"
+                  onClick={() => {
+                    const currentStep = STATUS_STEPS.indexOf(selectedOrder.status);
+                    const nextStatus = STATUS_STEPS[currentStep + 1];
+                    if (nextStatus) {
+                      handleStatusUpdate(selectedOrder.id, nextStatus);
+                    }
+                    setSelectedOrder(null);
+                  }}
+                >
+                  Advance Delivery Status
+                </button>
+              )}
+              <button className="btn-cancel" onClick={() => setSelectedOrder(null)}>
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
       )}
 
     </div>
