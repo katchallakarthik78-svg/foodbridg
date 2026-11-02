@@ -16,14 +16,19 @@ import { getDonations, addRequest, updateDonation } from "../api";
 
 const normalizeDonation = (item) => ({
   ...item,
-  title: item?.title || item?.foodName || "Unnamed donation",
+  title: item?.title || item?.foodName || item?.food_name || "Unnamed donation",
   quantity: item?.quantity || item?.serves || "N/A",
   image:
     item?.image ||
     "https://images.unsplash.com/photo-1512058564366-18510be2db19?w=600",
-  donorName: item?.donorName || "Unknown Donor",
-  address: item?.address || "",
+  donorName: item?.donorName || item?.donor_name || "Unknown Donor",
+  donorPhone: item?.donorPhone || item?.donor_phone || item?.phone || item?.mobileNumber || "",
+  donorEmail: item?.donorEmail || item?.donor_email || item?.email || "",
+  address: item?.address || item?.pickup_address || "",
+  pickupDate: item?.pickupDate || item?.pickup_date || "",
+  pickupTime: item?.pickupTime || item?.pickup_time || "",
   category: item?.category || "",
+  notes: item?.notes || "",
   status: typeof item?.status === "string" && item.status.trim() ? item.status.trim() : "Available",
 });
 
@@ -114,6 +119,8 @@ function NGODashboard() {
         status: "Accepted",
         image: selectedDonation.image,
         donorName: selectedDonation.donorName || "Unknown Donor",
+        donorPhone: selectedDonation.donorPhone || "",
+        donorEmail: selectedDonation.donorEmail || "",
         category: selectedDonation.category || "",
         address: selectedDonation.address || "",
         pickup_address: selectedDonation.address || "",
@@ -231,13 +238,66 @@ function NGODashboard() {
               <div className="food-card" key={normalizedItem.id}>
                 <img src={normalizedItem.image} alt={normalizedItem.title} />
                 <h3>{normalizedItem.title}</h3>
-                <p>Quantity: {normalizedItem.quantity}</p>
-                <span className={`status ${statusClass}`}>{normalizedItem.status}</span>
-                {normalizedItem.status === "Available" && (
-                  <button className="accept-btn" onClick={() => handleAccept(normalizedItem)}>
-                    Accept
-                  </button>
+                <p className="food-card-qty"><strong>Quantity:</strong> {normalizedItem.quantity}</p>
+                {normalizedItem.category && (
+                  <p className="food-card-category"><strong>Category:</strong> {normalizedItem.category}</p>
                 )}
+
+                <div className="donor-details-panel">
+                  <div className="donor-detail-item">
+                    <span className="detail-icon">👤</span>
+                    <span><strong>Donor:</strong> {normalizedItem.donorName}</span>
+                  </div>
+                  {normalizedItem.donorPhone && (
+                    <div className="donor-detail-item">
+                      <span className="detail-icon">📞</span>
+                      <span>
+                        <strong>Phone:</strong>{" "}
+                        <a href={`tel:${normalizedItem.donorPhone}`} className="donor-link">
+                          {normalizedItem.donorPhone}
+                        </a>
+                      </span>
+                    </div>
+                  )}
+                  {normalizedItem.donorEmail && (
+                    <div className="donor-detail-item">
+                      <span className="detail-icon">✉️</span>
+                      <span>
+                        <strong>Email:</strong>{" "}
+                        <a href={`mailto:${normalizedItem.donorEmail}`} className="donor-link">
+                          {normalizedItem.donorEmail}
+                        </a>
+                      </span>
+                    </div>
+                  )}
+                  {normalizedItem.address && (
+                    <div className="donor-detail-item">
+                      <span className="detail-icon">📍</span>
+                      <span><strong>Pickup:</strong> {normalizedItem.address}</span>
+                    </div>
+                  )}
+                  {(normalizedItem.pickupDate || normalizedItem.pickupTime) && (
+                    <div className="donor-detail-item">
+                      <span className="detail-icon">🕒</span>
+                      <span><strong>Pickup Time:</strong> {[normalizedItem.pickupDate, normalizedItem.pickupTime].filter(Boolean).join(" at ")}</span>
+                    </div>
+                  )}
+                  {normalizedItem.notes && (
+                    <div className="donor-detail-item notes-detail">
+                      <span className="detail-icon">📝</span>
+                      <span><em>"{normalizedItem.notes}"</em></span>
+                    </div>
+                  )}
+                </div>
+
+                <div className="food-card-footer">
+                  <span className={`status ${statusClass}`}>{normalizedItem.status}</span>
+                  {normalizedItem.status === "Available" && (
+                    <button className="accept-btn" onClick={() => handleAccept(normalizedItem)}>
+                      Accept
+                    </button>
+                  )}
+                </div>
               </div>
             );
           })}
@@ -252,10 +312,25 @@ function NGODashboard() {
             <p>
               <strong>{selectedDonation.title}</strong>
             </p>
-            <p>Quantity: {selectedDonation.quantity || selectedDonation.serves}</p>
-            {selectedDonation.category && <p>Category: {selectedDonation.category}</p>}
-            {selectedDonation.address && <p>Pickup Address: {selectedDonation.address}</p>}
-            {selectedDonation.donorName && <p>From: {selectedDonation.donorName}</p>}
+            <p><strong>Quantity:</strong> {selectedDonation.quantity || selectedDonation.serves}</p>
+            {selectedDonation.category && <p><strong>Category:</strong> {selectedDonation.category}</p>}
+            
+            <div className="modal-donor-section">
+              <p><strong>👤 Donor Name:</strong> {selectedDonation.donorName || "Unknown Donor"}</p>
+              {selectedDonation.donorPhone && (
+                <p><strong>📞 Donor Phone:</strong> <a href={`tel:${selectedDonation.donorPhone}`}>{selectedDonation.donorPhone}</a></p>
+              )}
+              {selectedDonation.donorEmail && (
+                <p><strong>✉️ Donor Email:</strong> <a href={`mailto:${selectedDonation.donorEmail}`}>{selectedDonation.donorEmail}</a></p>
+              )}
+              {selectedDonation.address && (
+                <p><strong>📍 Pickup Address:</strong> {selectedDonation.address}</p>
+              )}
+              {(selectedDonation.pickupDate || selectedDonation.pickupTime) && (
+                <p><strong>🕒 Pickup Schedule:</strong> {[selectedDonation.pickupDate, selectedDonation.pickupTime].filter(Boolean).join(" at ")}</p>
+              )}
+            </div>
+
             <div className="modal-buttons">
               <button className="modal-cancel" onClick={() => setShowConfirm(false)}>
                 Cancel

@@ -97,8 +97,13 @@ const ensureTables = async () => {
       pickup_location JSONB,
       dropoff_location JSONB,
       reward_points INTEGER,
-      meals_saved INTEGER
+      meals_saved INTEGER,
+      donor_phone TEXT,
+      donor_email TEXT
     );
+
+    ALTER TABLE requests ADD COLUMN IF NOT EXISTS donor_phone TEXT;
+    ALTER TABLE requests ADD COLUMN IF NOT EXISTS donor_email TEXT;
   `);
 };
 
@@ -512,7 +517,17 @@ app.put("/api/donations/:id", async (req, res) => {
 
 app.get("/api/requests", async (req, res) => {
   try {
-    const requests = await pool.query("SELECT * FROM requests ORDER BY id DESC");
+    const requests = await pool.query(`
+      SELECT 
+        r.*,
+        COALESCE(NULLIF(r.donor_phone, ''), d.donor_phone, u.phone, '') AS donor_phone,
+        COALESCE(NULLIF(r.donor_email, ''), d.donor_email, u.email, '') AS donor_email,
+        COALESCE(NULLIF(r.donor_name, ''), d.donor_name, u.full_name, 'Donor Partner') AS donor_name
+      FROM requests r
+      LEFT JOIN donations d ON r.donation_id = d.id
+      LEFT JOIN users u ON d.donor_id = u.id
+      ORDER BY r.id DESC
+    `);
     res.json({ requests: requests.rows });
   } catch (error) {
     console.error(error);
@@ -523,9 +538,12 @@ app.get("/api/requests", async (req, res) => {
 app.post("/api/requests", async (req, res) => {
   try {
     const request = req.body;
+    const donorPhone = request.donorPhone || request.donor_phone || null;
+    const donorEmail = request.donorEmail || request.donor_email || null;
+
     const insert = await pool.query(
-      `INSERT INTO requests (donation_id, title, quantity, status, image, donor_name, category, address, pickup_address, pickup_time, dropoff_address, ngo_name, accepted_at, source, assigned_to, pickup_location, dropoff_location, reward_points, meals_saved)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19)
+      `INSERT INTO requests (donation_id, title, quantity, status, image, donor_name, category, address, pickup_address, pickup_time, dropoff_address, ngo_name, accepted_at, source, assigned_to, pickup_location, dropoff_location, reward_points, meals_saved, donor_phone, donor_email)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21)
        RETURNING *`,
       [
         request.donationId || request.donation_id,
@@ -547,6 +565,8 @@ app.post("/api/requests", async (req, res) => {
         request.dropoff_location ? JSON.stringify(request.dropoff_location) : null,
         request.reward_points,
         request.meals_saved,
+        donorPhone,
+        donorEmail,
       ]
     );
     res.json({ request: insert.rows[0] });

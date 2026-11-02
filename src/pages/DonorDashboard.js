@@ -242,10 +242,28 @@ const filteredDonations = donations.filter((item) => {
         <div className="food-card" key={item.id}>
           <img src={item.image || ""} alt={item.foodName || item.title || "Donation"} />
           <h3>{item.foodName || item.title}</h3>
-          <p>{item.quantity || item.serves || "Quantity not provided"}</p>
-          <span className={`status ${(item.status || "Available").toLowerCase().replace(" ", "-")}`}>
-            {item.status || "Available"}
-          </span>
+          <p className="food-card-qty"><strong>Quantity:</strong> {item.quantity || item.serves || "Quantity not provided"}</p>
+          {item.category && <p className="food-card-sub"><strong>Category:</strong> {item.category}</p>}
+          <div className="donor-card-details">
+            <div><span>👤 Donor:</span> <strong>{item.donorName || item.donor_name || currentUser.fullName || currentUser.full_name || "You"}</strong></div>
+            {(item.donorPhone || item.donor_phone || currentUser.phone) && (
+              <div><span>📞 Contact:</span> {item.donorPhone || item.donor_phone || currentUser.phone}</div>
+            )}
+            {(item.address || item.pickup_address) && (
+              <div><span>📍 Pickup:</span> {item.address || item.pickup_address}</div>
+            )}
+            {(item.pickupDate || item.pickup_date || item.pickupTime || item.pickup_time) && (
+              <div><span>🕒 Schedule:</span> {[item.pickupDate || item.pickup_date, item.pickupTime || item.pickup_time].filter(Boolean).join(" at ")}</div>
+            )}
+            {item.notes && (
+              <div className="notes-line"><span>📝 Note:</span> <em>"{item.notes}"</em></div>
+            )}
+          </div>
+          <div className="food-card-footer">
+            <span className={`status ${(item.status || "Available").toLowerCase().replace(" ", "-")}`}>
+              {item.status || "Available"}
+            </span>
+          </div>
         </div>
       ))
     )}

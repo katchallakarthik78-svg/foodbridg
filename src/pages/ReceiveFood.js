@@ -41,7 +41,9 @@ function ReceiveFood() {
         quantity: food.quantity || food.serves || "N/A",
         status: "Accepted",
         image: food.image || "",
-        donorName: food.donorName || "Unknown Donor",
+        donorName: food.donorName || food.donor_name || "Unknown Donor",
+        donorPhone: food.donorPhone || food.donor_phone || food.phone || "",
+        donorEmail: food.donorEmail || food.donor_email || food.email || "",
         category: food.category || "",
         address: food.address || food.location || "",
         pickup_address: food.address || food.location || "",
@@ -182,11 +184,56 @@ function ReceiveFood() {
                     <strong>Category:</strong> {food.category}
                   </p>
                 )}
-                {food.address && (
-                  <p style={{ margin: "6px 0" }}>
-                    <strong>Pickup:</strong> {food.address}
+                <div
+                  style={{
+                    backgroundColor: "#f8fafc",
+                    border: "1px solid #e2e8f0",
+                    borderRadius: "8px",
+                    padding: "10px",
+                    margin: "10px 0",
+                    fontSize: "13px",
+                    lineHeight: "1.5",
+                  }}
+                >
+                  <p style={{ margin: "4px 0" }}>
+                    <strong>👤 Donor:</strong> {food.donor_name || food.donorName || "Donor"}
                   </p>
-                )}
+                  {(food.donor_phone || food.donorPhone || food.phone) && (
+                    <p style={{ margin: "4px 0" }}>
+                      <strong>📞 Phone:</strong>{" "}
+                      <a
+                        href={`tel:${food.donor_phone || food.donorPhone || food.phone}`}
+                        style={{ color: "#2563eb", textDecoration: "none", fontWeight: "600" }}
+                      >
+                        {food.donor_phone || food.donorPhone || food.phone}
+                      </a>
+                    </p>
+                  )}
+                  {(food.donor_email || food.donorEmail || food.email) && (
+                    <p style={{ margin: "4px 0" }}>
+                      <strong>✉️ Email:</strong>{" "}
+                      <a
+                        href={`mailto:${food.donor_email || food.donorEmail || food.email}`}
+                        style={{ color: "#2563eb", textDecoration: "none" }}
+                      >
+                        {food.donor_email || food.donorEmail || food.email}
+                      </a>
+                    </p>
+                  )}
+                  {food.address && (
+                    <p style={{ margin: "4px 0" }}>
+                      <strong>📍 Pickup:</strong> {food.address}
+                    </p>
+                  )}
+                  {(food.pickup_date || food.pickupDate || food.pickup_time || food.pickupTime) && (
+                    <p style={{ margin: "4px 0" }}>
+                      <strong>🕒 Schedule:</strong>{" "}
+                      {[food.pickup_date || food.pickupDate, food.pickup_time || food.pickupTime]
+                        .filter(Boolean)
+                        .join(" at ")}
+                    </p>
+                  )}
+                </div>
 
                 <div
                   style={{

@@ -21,11 +21,14 @@ const normalizeRequest = (request) => {
 
   return {
     id: request?.id,
-    food_name: request?.title || request?.foodName || "Food pickup",
-    donor_name: request?.donorName || "Donor partner",
+    food_name: request?.title || request?.foodName || request?.food_name || "Food pickup",
+    donor_name: request?.donorName || request?.donor_name || "Donor partner",
+    donor_phone: request?.donorPhone || request?.donor_phone || request?.phone || request?.mobileNumber || "",
+    donor_email: request?.donorEmail || request?.donor_email || request?.email || "",
+    notes: request?.notes || "",
     ngo_name: request?.ngo_name || request?.ngoName || request?.source || "NGO recipient",
     quantity: request?.quantity || request?.serves || "N/A",
-    pickup_address: request?.address || request?.location || "Pickup address not provided",
+    pickup_address: request?.pickup_address || request?.address || request?.location || "Pickup address not provided",
     dropoff_address:
       request?.dropoff_address || request?.dropoffAddress || "Delivery location not provided",
     pickup_time: request?.pickup_time || request?.pickupTime || "ASAP",
@@ -427,6 +430,25 @@ export default function VolunteerDashboard() {
                   </span>
                 </div>
                 <div className="opportunity-details">
+                  <div className="volunteer-donor-card">
+                    <div><strong>👤 Donor:</strong> {item.donor_name}</div>
+                    {item.donor_phone && (
+                      <div>
+                        <strong>📞 Phone:</strong>{" "}
+                        <a href={`tel:${item.donor_phone}`} className="volunteer-contact-link">
+                          {item.donor_phone}
+                        </a>
+                      </div>
+                    )}
+                    {item.donor_email && (
+                      <div>
+                        <strong>✉️ Email:</strong>{" "}
+                        <a href={`mailto:${item.donor_email}`} className="volunteer-contact-link">
+                          {item.donor_email}
+                        </a>
+                      </div>
+                    )}
+                  </div>
                   <div><strong>Pickup:</strong> {item.pickup_address}</div>
                   <div><strong>Delivery:</strong> {item.dropoff_address}</div>
                   <div><strong>Live ETA:</strong> {item.live_eta_minutes ? `~${item.live_eta_minutes} min` : "Tracking unavailable"}</div>
@@ -461,6 +483,25 @@ export default function VolunteerDashboard() {
                   </div>
 
                   <div className="opportunity-details">
+                    <div className="volunteer-donor-card">
+                      <div><strong>👤 Donor Contact:</strong> {item.donor_name}</div>
+                      {item.donor_phone && (
+                        <div>
+                          <strong>📞 Phone:</strong>{" "}
+                          <a href={`tel:${item.donor_phone}`} className="volunteer-contact-link highlight-call">
+                            📞 {item.donor_phone} (Call Donor)
+                          </a>
+                        </div>
+                      )}
+                      {item.donor_email && (
+                        <div>
+                          <strong>✉️ Email:</strong>{" "}
+                          <a href={`mailto:${item.donor_email}`} className="volunteer-contact-link">
+                            {item.donor_email}
+                          </a>
+                        </div>
+                      )}
+                    </div>
                     <div><strong>Pickup:</strong> {item.pickup_address}</div>
                     <div><strong>Dropoff:</strong> {item.dropoff_address}</div>
                     <div>

@@ -359,3 +359,78 @@ body{
   background:#f3e5f5;
   color:#7b1fa2;
 }
+
+/* Donor Information Display */
+.donor-details-panel {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 12px 14px;
+  margin: 10px 15px;
+  font-size: 13px;
+  line-height: 1.5;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.donor-detail-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  color: #334155;
+  word-break: break-word;
+}
+
+.detail-icon {
+  font-size: 14px;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.donor-link {
+  color: #2563eb;
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.donor-link:hover {
+  text-decoration: underline;
+}
+
+.food-card-qty,
+.food-card-category {
+  padding: 2px 15px !important;
+  font-size: 14px;
+  color: #475569;
+}
+
+.food-card-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 15px 15px;
+  border-top: 1px solid #f1f5f9;
+  margin-top: 10px;
+}
+
+.modal-donor-section {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 14px;
+  margin: 14px 0;
+  text-align: left;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.modal-donor-section a {
+  color: #2563eb;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.modal-donor-section a:hover {
+  text-decoration: underline;
+}
