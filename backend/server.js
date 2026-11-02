@@ -2,10 +2,19 @@ const express = require("express");
 const bodyParser = require("body-parser");
 const cors = require("cors");
 const dotenv = require("dotenv");
+const path = require("path");
 const { Pool } = require("pg");
-const bcrypt = require("bcrypt");
+
+let bcrypt;
+try {
+  bcrypt = require("bcryptjs");
+} catch {
+  bcrypt = require("bcrypt");
+}
 
 dotenv.config();
+dotenv.config({ path: path.join(__dirname, ".env") });
+dotenv.config({ path: path.join(__dirname, "../.env") });
 
 const app = express();
 const port = process.env.PORT || 8000;
@@ -19,15 +28,16 @@ app.use(
 );
 app.use(bodyParser.json({ limit: "10mb" }));
 
+const defaultLocalDb = "postgresql://postgres:Karthik@2003@127.0.0.1:5432/foodbridge";
+const dbUrl = process.env.DATABASE_URL || defaultLocalDb;
 const isRemoteDb = Boolean(
-  process.env.DATABASE_URL &&
-    !process.env.DATABASE_URL.includes("localhost") &&
-    !process.env.DATABASE_URL.includes("127.0.0.1")
+  dbUrl &&
+    !dbUrl.includes("localhost") &&
+    !dbUrl.includes("127.0.0.1")
 );
 
 const pool = new Pool({
-  connectionString:
-    process.env.DATABASE_URL || "postgresql://postgres@localhost:5432/foodbridge",
+  connectionString: dbUrl,
   ssl: isRemoteDb ? { rejectUnauthorized: false } : false,
 });
 
@@ -586,17 +596,49 @@ app.put("/api/requests/:id", async (req, res) => {
   }
 });
 
+let tablesReady = false;
+let tablesPromise = null;
+
+const ensureTablesSafe = async () => {
+  if (tablesReady) return true;
+  if (!tablesPromise) {
+    tablesPromise = ensureTables()
+      .then(() => {
+        tablesReady = true;
+        console.log("Database tables verified successfully.");
+        return true;
+      })
+      .catch((err) => {
+        console.warn("Database initialization warning:", err.message);
+        tablesPromise = null;
+        return false;
+      });
+  }
+  return tablesPromise;
+};
+
+// Ensure tables are ready on incoming requests (useful for serverless)
+app.use(async (req, res, next) => {
+  if (!tablesReady) {
+    await ensureTablesSafe();
+  }
+  next();
+});
+
 const startServer = async () => {
   try {
-    await ensureTables();
+    await ensureTablesSafe();
     const host = process.env.HOST || (process.env.NODE_ENV === "production" ? "0.0.0.0" : "127.0.0.1");
     app.listen(port, host, () => {
       console.log(`Backend listening on http://${host}:${port}`);
     });
   } catch (error) {
     console.error("Failed to start server", error);
-    process.exit(1);
   }
 };
 
-startServer();
+if (require.main === module) {
+  startServer();
+}
+
+module.exports = app;

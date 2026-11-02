@@ -13,7 +13,7 @@ export const getBaseUrl = () => {
         return `https://${hostname.replace("-frontend", "-backend")}`;
       }
       if (hostname.includes("vercel.app") || hostname.includes("netlify.app")) {
-        return "https://foodbridge-backend.onrender.com";
+        return "";
       }
     }
     return "http://localhost:8000";
