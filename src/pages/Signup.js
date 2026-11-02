@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
-
-const REQUIRED_MARK = "*";
 import { useNavigate } from 'react-router-dom';
 import myImage from "../assets/vegiee.jpg";
 import { register } from "../api";
+
+const REQUIRED_MARK = "*";
 
 
 const RegisterPage = () => {
