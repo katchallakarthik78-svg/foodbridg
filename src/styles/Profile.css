@@ -7,8 +7,7 @@
 }
 
 .profile-card {
-  width: 100%;
-  max-width: 450px;
+  width: 450px;
   background: rgba(255,255,255,0.95);
   border-radius: 20px;
   padding: 30px;
@@ -166,33 +165,3 @@
 .volunteer-profile-page-card {
   width: min(100%, 560px);
 }
-
-@media (max-width: 600px) {
-  .profile-container {
-    padding: 16px 12px;
-  }
-
-  .profile-card {
-    padding: 20px 16px;
-    border-radius: 16px;
-  }
-
-  .profile-buttons {
-    flex-direction: column;
-    gap: 10px;
-  }
-
-  .avatar-grid {
-    gap: 10px;
-  }
-
-  .avatar-option {
-    width: 56px;
-    height: 56px;
-  }
-
-  .detail-row {
-    font-size: 14px;
-    padding: 10px 0;
-  }
-}

@@ -50,17 +50,9 @@ describe("NGODashboard volunteer flow", () => {
     );
   });
 
-  it("renders donations with missing status values and displays visible donor details", async () => {
+  it("renders donations with missing status values without crashing", async () => {
     getDonations.mockResolvedValue([
-      {
-        id: 1,
-        title: "Soup",
-        quantity: "5",
-        image: "",
-        donorName: "Asha Sharma",
-        donorPhone: "9876543210",
-        address: "Community Hall 4B",
-      },
+      { id: 1, title: "Soup", quantity: "5", image: "", donorName: "Asha" },
     ]);
 
     render(
@@ -73,10 +65,6 @@ describe("NGODashboard volunteer flow", () => {
 
     expect(await screen.findByText("Soup")).toBeInTheDocument();
     expect(screen.getByText("Available", { selector: "span" })).toBeInTheDocument();
-    expect(screen.getByText("Donor Details")).toBeInTheDocument();
-    expect(screen.getByText("Asha Sharma")).toBeInTheDocument();
-    expect(screen.getByText(/9876543210/)).toBeInTheDocument();
-    expect(screen.getByText(/Community Hall 4B/)).toBeInTheDocument();
   });
 
   it("renders volunteer pickups even when request data is incomplete", async () => {
@@ -117,8 +105,7 @@ describe("NGODashboard volunteer flow", () => {
       </MemoryRouter>
     );
 
-    const myPickupsBtn = await screen.findByRole("button", { name: /my pickups/i });
-    fireEvent.click(myPickupsBtn);
+    fireEvent.click(screen.getByRole("button", { name: /my pickups/i }));
 
     await waitFor(() => expect(screen.getByText("Soup")).toBeInTheDocument());
   });

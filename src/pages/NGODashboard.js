@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import "../styles/Receiverdashboard.css";
+import { getVolunteerData } from "../data/volunteers";
 import {
   ResponsiveContainer,
   BarChart,
@@ -16,20 +17,14 @@ import { getDonations, addRequest, updateDonation } from "../api";
 
 const normalizeDonation = (item) => ({
   ...item,
-  id: item?.id,
-  title: item?.title || item?.foodName || item?.food_name || "Unnamed donation",
+  title: item?.title || item?.foodName || "Unnamed donation",
   quantity: item?.quantity || item?.serves || "N/A",
   image:
     item?.image ||
     "https://images.unsplash.com/photo-1512058564366-18510be2db19?w=600",
-  donorName: item?.donorName || item?.donor_name || "Unknown Donor",
-  donorPhone: item?.donorPhone || item?.donor_phone || item?.mobileNumber || item?.phone || "",
-  donorEmail: item?.donorEmail || item?.donor_email || item?.email || "",
-  address: item?.address || item?.pickup_address || item?.pickupAddress || "Location on file",
-  pickupDate: item?.pickupDate || item?.pickup_date || "",
-  pickupTime: item?.pickupTime || item?.pickup_time || "",
-  category: item?.category || "General",
-  notes: item?.notes || "",
+  donorName: item?.donorName || "Unknown Donor",
+  address: item?.address || "",
+  category: item?.category || "",
   status: typeof item?.status === "string" && item.status.trim() ? item.status.trim() : "Available",
 });
 
@@ -39,6 +34,8 @@ function NGODashboard() {
   const [searchTerm, setSearchTerm] = useState("");
   const [showConfirm, setShowConfirm] = useState(false);
   const [selectedDonation, setSelectedDonation] = useState(null);
+  const [showVolunteerList, setShowVolunteerList] = useState(false);
+  const [volunteers, setVolunteers] = useState([]);
   const [donations, setDonations] = useState([]);
   const [stats, setStats] = useState({ total: 0, active: 0, completed: 0, peopleFed: 0 });
 
@@ -89,34 +86,16 @@ function NGODashboard() {
   ];
 
   useEffect(() => {
+    setVolunteers(getVolunteerData());
     loadDonations();
   }, []);
 
   const filteredDonations = donations.filter((item) => {
     const normalizedItem = normalizeDonation(item);
-    const matchesStatus =
-      selectedTab === "All" ||
-      normalizedItem.status.toLowerCase() === selectedTab.toLowerCase();
+    const matchesStatus = selectedTab === "All" || normalizedItem.status === selectedTab;
 
-    const term = searchTerm.toLowerCase().trim();
-    if (!term) return matchesStatus;
-
-    const itemName = (normalizedItem.title || "").toLowerCase();
-    const donorName = (normalizedItem.donorName || "").toLowerCase();
-    const donorPhone = (normalizedItem.donorPhone || "").toLowerCase();
-    const address = (normalizedItem.address || "").toLowerCase();
-    const category = (normalizedItem.category || "").toLowerCase();
-    const status = (normalizedItem.status || "").toLowerCase();
-    const quantity = (normalizedItem.quantity || "").toString().toLowerCase();
-
-    const matchesSearch =
-      itemName.includes(term) ||
-      donorName.includes(term) ||
-      donorPhone.includes(term) ||
-      address.includes(term) ||
-      category.includes(term) ||
-      status.includes(term) ||
-      quantity.includes(term);
+    const itemName = normalizedItem.title.toLowerCase();
+    const matchesSearch = itemName.includes(searchTerm.toLowerCase());
 
     return matchesStatus && matchesSearch;
   });
@@ -139,19 +118,10 @@ function NGODashboard() {
         status: "Accepted",
         image: selectedDonation.image,
         donorName: selectedDonation.donorName || "Unknown Donor",
-        donorPhone: selectedDonation.donorPhone || "",
-        donorEmail: selectedDonation.donorEmail || "",
         category: selectedDonation.category || "",
         address: selectedDonation.address || "",
         pickup_address: selectedDonation.address || "",
-        pickup_time: selectedDonation.pickupTime
-          ? `${selectedDonation.pickupDate || ""} ${selectedDonation.pickupTime}`.trim()
-          : "ASAP",
-        dropoff_address:
-          selectedDonation.dropoff_address ||
-          selectedDonation.dropoffAddress ||
-          "Recipient location pending",
-        ngo_name: "NGO Partner",
+        dropoff_address: selectedDonation.dropoff_address || selectedDonation.dropoffAddress || "Recipient location pending",
         acceptedAt: new Date().toISOString(),
       });
       await updateDonation(selectedDonation.id.toString(), {
@@ -159,7 +129,7 @@ function NGODashboard() {
       });
       await loadDonations();
       setShowConfirm(false);
-      alert("Donation accepted. It will now appear in browse and volunteer tasks.");
+      alert("Donation accepted. It will now appear in browse.");
     } catch (error) {
       alert(error.message || "Unable to accept donation.");
     }
@@ -182,7 +152,10 @@ function NGODashboard() {
       <div className="ngo-action-row">
         <button
           className="volunteer-list-btn"
-          onClick={() => navigate("/volunteer-list")}
+          onClick={() => {
+            setShowVolunteerList((prev) => !prev);
+            navigate("/volunteer-list");
+          }}
         >
           👥 Volunteer List
         </button>
@@ -237,25 +210,19 @@ function NGODashboard() {
       </div>
 
       <div className="receiver-section">
-        <div className="ngo-actions-header">
-          <h2>NGO Actions</h2>
-          <p className="ngo-actions-subtitle">
-            Browse available food donations, view donor contact details, and claim donations for distribution.
-          </p>
-        </div>
-
+        <h2>NGO Actions</h2>
         <input
           type="text"
-          placeholder="🔍 Search by food, donor name, address, or status..."
+          placeholder="🔍 Search by food, serves or status..."
           className="search-box"
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
         />
         <div className="filter-tabs">
-          {["All", "Available", "Accepted", "Requested", "In Progress", "Delivered"].map((tab) => (
+          {["All", "Available", "Requested", "In Progress", "Delivered"].map((tab) => (
             <button
               key={tab}
-              className={selectedTab.toLowerCase() === tab.toLowerCase() ? "tab active" : "tab"}
+              className={selectedTab === tab ? "tab active" : "tab"}
               onClick={() => setSelectedTab(tab)}
             >
               {tab}
@@ -263,142 +230,39 @@ function NGODashboard() {
           ))}
         </div>
         <div className="receiver-grid">
-          {filteredDonations.length === 0 ? (
-            <div className="no-donations-notice">
-              <p>No food donations found for tab "{selectedTab}".</p>
-            </div>
-          ) : (
-            filteredDonations.map((item) => {
-              const normalizedItem = normalizeDonation(item);
-              const statusClass = normalizedItem.status.toLowerCase().replace(/\s+/g, "-");
+          {filteredDonations.map((item) => {
+            const normalizedItem = normalizeDonation(item);
+            const statusClass = normalizedItem.status.toLowerCase().replace(/\s+/g, "-");
 
-              return (
-                <div className="food-card" key={normalizedItem.id}>
-                  <div className="food-card-img-container">
-                    <img src={normalizedItem.image} alt={normalizedItem.title} />
-                    <span className={`status ${statusClass}`}>{normalizedItem.status}</span>
-                  </div>
-
-                  <div className="food-card-body">
-                    <div className="food-card-title-row">
-                      <h3>{normalizedItem.title}</h3>
-                      {normalizedItem.category && (
-                        <span className="category-tag">{normalizedItem.category}</span>
-                      )}
-                    </div>
-                    <p className="food-card-qty">
-                      <strong>📦 Quantity:</strong> {normalizedItem.quantity}
-                    </p>
-
-                    {/* Visible Donor Details Section */}
-                    <div className="donor-details-card">
-                      <div className="donor-details-header">
-                        <span className="donor-icon">👤</span>
-                        <strong>Donor Details</strong>
-                      </div>
-                      <div className="donor-detail-list">
-                        <div className="donor-detail-row">
-                          <span className="donor-label">Donor Name:</span>
-                          <span className="donor-value donor-name-highlight">
-                            {normalizedItem.donorName}
-                          </span>
-                        </div>
-
-                        {normalizedItem.donorPhone ? (
-                          <div className="donor-detail-row">
-                            <span className="donor-label">Phone:</span>
-                            <a
-                              href={`tel:${normalizedItem.donorPhone}`}
-                              className="donor-value donor-contact-link"
-                            >
-                              📞 {normalizedItem.donorPhone}
-                            </a>
-                          </div>
-                        ) : null}
-
-                        {normalizedItem.donorEmail ? (
-                          <div className="donor-detail-row">
-                            <span className="donor-label">Email:</span>
-                            <a
-                              href={`mailto:${normalizedItem.donorEmail}`}
-                              className="donor-value donor-contact-link"
-                            >
-                              ✉️ {normalizedItem.donorEmail}
-                            </a>
-                          </div>
-                        ) : null}
-
-                        {normalizedItem.address ? (
-                          <div className="donor-detail-row">
-                            <span className="donor-label">Pickup:</span>
-                            <span className="donor-value">
-                              📍 {normalizedItem.address}
-                            </span>
-                          </div>
-                        ) : null}
-
-                        {(normalizedItem.pickupDate || normalizedItem.pickupTime) ? (
-                          <div className="donor-detail-row">
-                            <span className="donor-label">Schedule:</span>
-                            <span className="donor-value">
-                              🕒 {normalizedItem.pickupDate} {normalizedItem.pickupTime ? `at ${normalizedItem.pickupTime}` : ""}
-                            </span>
-                          </div>
-                        ) : null}
-                      </div>
-                    </div>
-
-                    <div className="food-card-actions">
-                      {normalizedItem.status === "Available" && (
-                        <button className="accept-btn" onClick={() => handleAccept(normalizedItem)}>
-                          🤝 Accept Donation
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              );
-            })
-          )}
+            return (
+              <div className="food-card" key={normalizedItem.id}>
+                <img src={normalizedItem.image} alt={normalizedItem.title} />
+                <h3>{normalizedItem.title}</h3>
+                <p>Quantity: {normalizedItem.quantity}</p>
+                <span className={`status ${statusClass}`}>{normalizedItem.status}</span>
+                {normalizedItem.status === "Available" && (
+                  <button className="accept-btn" onClick={() => handleAccept(normalizedItem)}>
+                    Accept
+                  </button>
+                )}
+              </div>
+            );
+          })}
         </div>
       </div>
 
       {showConfirm && selectedDonation && (
-        <div className="modal-overlay" onClick={() => setShowConfirm(false)}>
-          <div className="modal-card" onClick={(e) => e.stopPropagation()}>
-            <div className="modal-top">
-              <h2>Accept Food Donation</h2>
-              <button className="modal-close-x" onClick={() => setShowConfirm(false)}>✕</button>
-            </div>
+        <div className="modal-overlay">
+          <div className="modal-card">
+            <h2>Accept Donation</h2>
             <img src={selectedDonation.image} alt={selectedDonation.title} />
-            <div className="modal-food-info">
-              <p>
-                <strong>{selectedDonation.title}</strong>
-              </p>
-              <p>Quantity: {selectedDonation.quantity || selectedDonation.serves}</p>
-              {selectedDonation.category && <p>Category: {selectedDonation.category}</p>}
-            </div>
-
-            {/* Donor Details in Acceptance Modal */}
-            <div className="modal-donor-section">
-              <h4>👤 Donor Contact & Pickup Information</h4>
-              <div className="modal-donor-grid">
-                <p><strong>Donor Name:</strong> {selectedDonation.donorName || "Unknown Donor"}</p>
-                {selectedDonation.donorPhone && (
-                  <p><strong>Phone:</strong> <a href={`tel:${selectedDonation.donorPhone}`}>{selectedDonation.donorPhone}</a></p>
-                )}
-                {selectedDonation.donorEmail && (
-                  <p><strong>Email:</strong> <a href={`mailto:${selectedDonation.donorEmail}`}>{selectedDonation.donorEmail}</a></p>
-                )}
-                {selectedDonation.address && (
-                  <p><strong>Pickup Address:</strong> {selectedDonation.address}</p>
-                )}
-                {(selectedDonation.pickupDate || selectedDonation.pickupTime) && (
-                  <p><strong>Pickup Time:</strong> {selectedDonation.pickupDate} {selectedDonation.pickupTime ? `at ${selectedDonation.pickupTime}` : ""}</p>
-                )}
-              </div>
-            </div>
-
+            <p>
+              <strong>{selectedDonation.title}</strong>
+            </p>
+            <p>Quantity: {selectedDonation.quantity || selectedDonation.serves}</p>
+            {selectedDonation.category && <p>Category: {selectedDonation.category}</p>}
+            {selectedDonation.address && <p>Pickup Address: {selectedDonation.address}</p>}
+            {selectedDonation.donorName && <p>From: {selectedDonation.donorName}</p>}
             <div className="modal-buttons">
               <button className="modal-cancel" onClick={() => setShowConfirm(false)}>
                 Cancel

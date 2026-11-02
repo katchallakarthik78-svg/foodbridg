@@ -23,11 +23,9 @@ function ReceiveFood() {
 
   const foods = donations.map((item) => ({
     ...item,
-    name: item.title || item.foodName || item.food_name || "Unnamed food",
+    name: item.title || item.foodName || "Unnamed food",
     quantity: item.quantity || item.serves || "N/A",
     location: item.address || item.location || "Unknown",
-    donorName: item.donorName || item.donor_name || "Unknown Donor",
-    donorPhone: item.donorPhone || item.donor_phone || item.mobileNumber || item.phone || "",
     image:
       item.image ||
       "https://images.unsplash.com/photo-1512058564366-18510be2db19?w=600",
@@ -182,14 +180,6 @@ function ReceiveFood() {
                 {food.category && (
                   <p style={{ margin: "6px 0" }}>
                     <strong>Category:</strong> {food.category}
-                  </p>
-                )}
-                <p style={{ margin: "6px 0" }}>
-                  <strong>Donor:</strong> {food.donorName}
-                </p>
-                {food.donorPhone && (
-                  <p style={{ margin: "6px 0" }}>
-                    <strong>Phone:</strong> <a href={`tel:${food.donorPhone}`} style={{ color: "#1d4ed8", textDecoration: "none" }}>{food.donorPhone}</a>
                   </p>
                 )}
                 {food.address && (
