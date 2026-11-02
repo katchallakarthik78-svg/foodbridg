@@ -17,7 +17,7 @@ import {
 function DonorDashboard() {
   const navigate = useNavigate();
   const currentUser = getCurrentUser() || {};
-  const [selectedTab, setSelectedTab] = useState("All");
+  const [selectedTab] = useState("All");
   const [searchTerm, setSearchTerm] = useState("");
   const [donations, setDonations] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -98,7 +98,7 @@ useEffect(() => {
   };
 
   loadDonations();
-}, [currentUser.email, currentUser.fullName, currentUser.donations]);
+  }, [currentUser.email, currentUser.fullName, currentUser.full_name, currentUser.donations]);
 
 const filteredDonations = donations.filter((item) => {
   const matchesStatus = selectedTab === "All" || item.status === selectedTab;

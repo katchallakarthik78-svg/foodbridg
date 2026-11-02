@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import "../styles/Receiverdashboard.css";
-import { getVolunteerData } from "../data/volunteers";
 import {
   ResponsiveContainer,
   BarChart,
@@ -34,8 +33,6 @@ function NGODashboard() {
   const [searchTerm, setSearchTerm] = useState("");
   const [showConfirm, setShowConfirm] = useState(false);
   const [selectedDonation, setSelectedDonation] = useState(null);
-  const [showVolunteerList, setShowVolunteerList] = useState(false);
-  const [volunteers, setVolunteers] = useState([]);
   const [donations, setDonations] = useState([]);
   const [stats, setStats] = useState({ total: 0, active: 0, completed: 0, peopleFed: 0 });
 
@@ -86,7 +83,6 @@ function NGODashboard() {
   ];
 
   useEffect(() => {
-    setVolunteers(getVolunteerData());
     loadDonations();
   }, []);
 
@@ -152,10 +148,7 @@ function NGODashboard() {
       <div className="ngo-action-row">
         <button
           className="volunteer-list-btn"
-          onClick={() => {
-            setShowVolunteerList((prev) => !prev);
-            navigate("/volunteer-list");
-          }}
+          onClick={() => navigate("/volunteer-list")}
         >
           👥 Volunteer List
         </button>

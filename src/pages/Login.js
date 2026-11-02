@@ -152,7 +152,7 @@ export default function Login() {
             <div className="form-group">
               <div className="label-row">
                 <label>Password</label>
-                <a href="#">Forgot?</a>
+                <a href="#forgot" onClick={(e) => e.preventDefault()}>Forgot?</a>
               </div>
               <div className="input-wrap">
                 <Lock className="input-icon" />

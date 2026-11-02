@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import RewardPopup from "../components/RewardPopup";
-import { rewardsData, rarityStyles } from "../components/RewardsData";
+import { rarityStyles } from "../components/RewardsData";
 import "../styles/Rewards.css";
 
 function Rewards() {
@@ -9,10 +9,6 @@ function Rewards() {
   const [selectedReward, setSelectedReward] = useState(null);
   const [showRewardDetail, setShowRewardDetail] = useState(false);
   const [showHistory, setShowHistory] = useState(false);
-  const [activities, setActivities] = useState([
-    "Donated 5kg +50 PTS",
-    "Claimed Coffee -200 PTS",
-  ]);
 
   // Load redeemed rewards from localStorage
   useEffect(() => {
@@ -31,10 +27,6 @@ function Rewards() {
   }, []);
 
   const handleRewardRedeemed = (reward) => {
-    setActivities((prev) => [
-      `Redeemed ${reward.brand} - ${reward.couponCode}`,
-      ...prev,
-    ]);
     const updated = [...redeemedRewards, reward];
     setRedeemedRewards(updated);
     localStorage.setItem('redeemedRewards', JSON.stringify(updated));

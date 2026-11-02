@@ -1,10 +1,8 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { motion } from 'framer-motion';
 import '../styles/MysteryGiftBox.css';
 
 export function MysteryGiftBox({ onOpen, isOpened }) {
-  const [isHovered, setIsHovered] = useState(false);
-
   const containerVariants = {
     initial: { scale: 1 },
     hover: { scale: 1.05 },
@@ -51,8 +49,6 @@ export function MysteryGiftBox({ onOpen, isOpened }) {
       variants={containerVariants}
       initial="initial"
       whileHover={!isOpened ? 'hover' : 'initial'}
-      onMouseEnter={() => !isOpened && setIsHovered(true)}
-      onMouseLeave={() => setIsHovered(false)}
       onClick={handleClick}
     >
       {/* Sparkles Background */}
