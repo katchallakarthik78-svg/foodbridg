@@ -48,9 +48,18 @@ function Rewards() {
     <div className="rewards-container">
       {/* Top Navigation Bar with Back Button */}
       <div className="rewards-topbar">
-        <button className="rewards-back-btn" onClick={() => navigate(dashboardPath)}>
-          ← Back to Main Dashboard
-        </button>
+        <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
+          <button className="rewards-back-btn" onClick={() => navigate(dashboardPath)}>
+            ← Back to Dashboard
+          </button>
+          <button 
+            className="rewards-back-btn" 
+            style={{ background: '#334155', boxShadow: '0 4px 12px rgba(51, 65, 85, 0.25)' }} 
+            onClick={() => navigate("/dashboard")}
+          >
+            🏠 Main Overview
+          </button>
+        </div>
         <div className="rewards-user-pill" onClick={() => navigate("/profile")}>
           👤 {currentUser.fullName || currentUser.full_name || "Profile"}
         </div>
@@ -165,15 +174,24 @@ function Rewards() {
               }}>
                 {selectedReward.rarity.toUpperCase()} REWARD
               </div>
-              <button
-                className="modal-return-dashboard-btn"
-                onClick={() => {
-                  setShowRewardDetail(false);
-                  navigate(dashboardPath);
-                }}
-              >
-                ← Return to Dashboard
-              </button>
+              <div style={{ display: 'flex', gap: '10px', marginTop: '16px', justifyContent: 'center', flexWrap: 'wrap' }}>
+                <button
+                  className="modal-return-dashboard-btn"
+                  onClick={() => {
+                    setShowRewardDetail(false);
+                    navigate(dashboardPath);
+                  }}
+                >
+                  ← Return to Dashboard
+                </button>
+                <button
+                  className="modal-return-dashboard-btn"
+                  style={{ background: '#334155' }}
+                  onClick={() => setShowRewardDetail(false)}
+                >
+                  Close & View All
+                </button>
+              </div>
             </div>
           </div>
         </div>

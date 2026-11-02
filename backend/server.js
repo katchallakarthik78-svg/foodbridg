@@ -107,6 +107,41 @@ const ensureTables = async () => {
   `);
 };
 
+let tablesReady = false;
+let tablesPromise = null;
+
+const ensureTablesSafe = async () => {
+  if (tablesReady) return true;
+  if (!tablesPromise) {
+    tablesPromise = ensureTables()
+      .then(() => {
+        tablesReady = true;
+        console.log("Database tables verified successfully.");
+        return true;
+      })
+      .catch((err) => {
+        console.warn("Database initialization warning:", err.message);
+        tablesPromise = null;
+        return false;
+      });
+  }
+  return tablesPromise;
+};
+
+// Request normalizer and DB tables readiness middleware (supports Vercel Serverless & local dev)
+app.use(async (req, res, next) => {
+  if (req.url.includes("api/index.js") || req.url === "/api/index") {
+    req.url = req.originalUrl || req.url;
+  }
+  if (!req.url.startsWith("/api") && req.url !== "/" && !req.url.startsWith("/static")) {
+    req.url = "/api" + (req.url.startsWith("/") ? req.url : "/" + req.url);
+  }
+  if (!tablesReady) {
+    await ensureTablesSafe();
+  }
+  next();
+});
+
 const normalizeRole = (role) => {
   if (!role) return "Donor";
 
@@ -616,34 +651,7 @@ app.put("/api/requests/:id", async (req, res) => {
   }
 });
 
-let tablesReady = false;
-let tablesPromise = null;
 
-const ensureTablesSafe = async () => {
-  if (tablesReady) return true;
-  if (!tablesPromise) {
-    tablesPromise = ensureTables()
-      .then(() => {
-        tablesReady = true;
-        console.log("Database tables verified successfully.");
-        return true;
-      })
-      .catch((err) => {
-        console.warn("Database initialization warning:", err.message);
-        tablesPromise = null;
-        return false;
-      });
-  }
-  return tablesPromise;
-};
-
-// Ensure tables are ready on incoming requests (useful for serverless)
-app.use(async (req, res, next) => {
-  if (!tablesReady) {
-    await ensureTablesSafe();
-  }
-  next();
-});
 
 const startServer = async () => {
   try {

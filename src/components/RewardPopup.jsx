@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import MysteryGiftBox from './MysteryGiftBox';
 import ScratchRewardCard from './ScratchRewardCard';
@@ -7,6 +8,7 @@ import { getRandomReward } from './RewardsData';
 import '../styles/RewardPopup.css';
 
 export function RewardPopup({ isOpen, onClose, onRewardRedeemed }) {
+  const navigate = useNavigate();
   const [stage, setStage] = useState('box'); // box, scratch, completed
   const [reward, setReward] = useState(null);
   const [isGiftOpened, setIsGiftOpened] = useState(false);
@@ -110,14 +112,29 @@ export function RewardPopup({ isOpen, onClose, onRewardRedeemed }) {
               <h2>Reward Redeemed!</h2>
               <p className="completion-text">{reward.title}</p>
               <p className="coupon-text">Code: {reward.couponCode}</p>
-              <motion.button
-                className="completion-btn"
-                whileHover={{ scale: 1.05 }}
-                whileTap={{ scale: 0.95 }}
-                onClick={handlePopupClose}
-              >
-                Continue Shopping
-              </motion.button>
+              <div style={{ display: 'flex', gap: '10px', justifyContent: 'center', marginTop: '16px', flexWrap: 'wrap' }}>
+                <motion.button
+                  className="completion-btn"
+                  whileHover={{ scale: 1.05 }}
+                  whileTap={{ scale: 0.95 }}
+                  onClick={() => {
+                    handlePopupClose();
+                    navigate("/donor");
+                  }}
+                  style={{ background: '#16a34a', border: 'none', color: '#fff', padding: '10px 18px', borderRadius: '10px', fontWeight: 700, cursor: 'pointer' }}
+                >
+                  ← Back to Dashboard
+                </motion.button>
+                <motion.button
+                  className="completion-btn"
+                  whileHover={{ scale: 1.05 }}
+                  whileTap={{ scale: 0.95 }}
+                  onClick={handlePopupClose}
+                  style={{ background: '#334155', border: 'none', color: '#fff', padding: '10px 18px', borderRadius: '10px', fontWeight: 700, cursor: 'pointer' }}
+                >
+                  View Rewards
+                </motion.button>
+              </div>
             </motion.div>
           </motion.div>
         )}

@@ -239,9 +239,10 @@ const RegisterPage = () => {
                   type="button"
                   onClick={() => setShowPassword((prev) => !prev)}
                   style={styles.passwordToggle}
+                  title={showPassword ? "Hide password" : "Show password"}
                   aria-label={showPassword ? "Hide password" : "Show password"}
                 >
-                  {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                  {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
                 </button>
               </div>
             </div>
@@ -264,9 +265,10 @@ const RegisterPage = () => {
                   type="button"
                   onClick={() => setShowConfirmPassword((prev) => !prev)}
                   style={styles.passwordToggle}
+                  title={showConfirmPassword ? "Hide confirm password" : "Show confirm password"}
                   aria-label={showConfirmPassword ? "Hide confirm password" : "Show confirm password"}
                 >
-                  {showConfirmPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                  {showConfirmPassword ? <EyeOff size={20} /> : <Eye size={20} />}
                 </button>
               </div>
             </div>
