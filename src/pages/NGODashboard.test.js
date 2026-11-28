@@ -155,4 +155,36 @@ describe("NGODashboard volunteer flow", () => {
     expect(await screen.findByText(/No active pickups yet/i)).toBeInTheDocument();
     expect(screen.queryByText(/Surplus Banquet Lunch Packs/i)).not.toBeInTheDocument();
   });
+
+  it("prefers real food_name and donor_name over stale placeholder values", async () => {
+    getRequests.mockResolvedValue([
+      {
+        id: 11,
+        title: "Unnamed food",
+        food_name: "Veg Curry",
+        donorName: "Unknown Donor",
+        donor_name: "Karthik",
+        quantity: "5",
+        pickup_address: "Main Road",
+        pickup_location: { lat: 17.7, lng: 83.2 },
+        pickup_date: "2026-11-20",
+        pickup_time: "10:00",
+        status: "Accepted",
+        assigned_to: null,
+      },
+    ]);
+
+    render(
+      <MemoryRouter initialEntries={["/volunteer"]}>
+        <Routes>
+          <Route path="/volunteer" element={<VolunteerDashboard />} />
+        </Routes>
+      </MemoryRouter>
+    );
+
+    expect(await screen.findByText("Veg Curry")).toBeInTheDocument();
+    expect(screen.getAllByText(/Karthik/).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByText(/2026-11-20 at 10:00/)).toBeInTheDocument();
+    expect(screen.queryByText("Unnamed food")).not.toBeInTheDocument();
+  });
 });

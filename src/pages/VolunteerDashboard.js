@@ -23,10 +23,26 @@ const normalizeRequest = (request) => {
       ? `${rawPickupDate} at ${rawPickupTime}`
       : rawPickupTime || rawPickupDate || "ASAP";
 
+  const cleanValue = (value, placeholders = []) => {
+    const text = typeof value === "string" ? value.trim() : "";
+    if (!text || placeholders.includes(text.toLowerCase())) return "";
+    return text;
+  };
+
+  const resolvedFoodName =
+    cleanValue(request?.food_name, ["unnamed food", "food pickup"]) ||
+    cleanValue(request?.foodName, ["unnamed food", "food pickup"]) ||
+    cleanValue(request?.title, ["unnamed food", "food pickup"]) ||
+    "Food pickup";
+  const resolvedDonorName =
+    cleanValue(request?.donor_name, ["unknown donor", "donor partner"]) ||
+    cleanValue(request?.donorName, ["unknown donor", "donor partner"]) ||
+    "Donor partner";
+
   return {
     id: request?.id,
-    food_name: request?.title || request?.foodName || request?.food_name || "Food pickup",
-    donor_name: request?.donorName || request?.donor_name || "Donor partner",
+    food_name: resolvedFoodName,
+    donor_name: resolvedDonorName,
     donor_phone: request?.donorPhone || request?.donor_phone || request?.phone || request?.mobileNumber || "",
     donor_email: request?.donorEmail || request?.donor_email || request?.email || "",
     category: request?.category || request?.request_data?.category || "Prepared Food",
@@ -57,11 +73,15 @@ const geocodeAddress = async (address) => {
   if (geocodeCache[normalized]) return geocodeCache[normalized];
 
   try {
+    const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+    const timer = controller ? setTimeout(() => controller.abort(), 2500) : null;
     const response = await fetch(
       `https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(
         normalized
-      )}`
+      )}`,
+      controller ? { signal: controller.signal } : undefined
     );
+    if (timer) clearTimeout(timer);
     const results = await response.json();
     if (!Array.isArray(results) || results.length === 0) {
       return null;

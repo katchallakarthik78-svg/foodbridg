@@ -105,6 +105,31 @@ const ensureTables = async () => {
     ALTER TABLE requests ADD COLUMN IF NOT EXISTS donor_phone TEXT;
     ALTER TABLE requests ADD COLUMN IF NOT EXISTS donor_email TEXT;
     ALTER TABLE requests ADD COLUMN IF NOT EXISTS notes TEXT;
+
+    UPDATE requests r
+    SET
+      title = COALESCE(NULLIF(TRIM(d.food_name), ''), r.title),
+      quantity = COALESCE(NULLIF(TRIM(d.quantity), ''), r.quantity),
+      category = COALESCE(NULLIF(TRIM(d.category), ''), r.category),
+      donor_name = COALESCE(NULLIF(TRIM(d.donor_name), ''), r.donor_name),
+      pickup_address = COALESCE(NULLIF(TRIM(d.address), ''), r.pickup_address),
+      address = COALESCE(NULLIF(TRIM(d.address), ''), r.address),
+      pickup_time = COALESCE(
+        NULLIF(TRIM(CONCAT_WS(' at ', NULLIF(TRIM(d.pickup_date), ''), NULLIF(TRIM(d.pickup_time), ''))), ''),
+        r.pickup_time
+      ),
+      donor_phone = COALESCE(NULLIF(TRIM(d.donor_phone), ''), r.donor_phone),
+      donor_email = COALESCE(NULLIF(TRIM(d.donor_email), ''), r.donor_email),
+      notes = COALESCE(NULLIF(TRIM(d.notes), ''), r.notes)
+    FROM donations d
+    WHERE r.donation_id = d.id
+      AND (
+        r.title IS NULL OR TRIM(r.title) IN ('', 'Unnamed food', 'Food pickup')
+        OR r.donor_name IS NULL OR TRIM(r.donor_name) IN ('', 'Unknown Donor', 'Donor Partner')
+        OR r.pickup_address IS NULL OR TRIM(r.pickup_address) = ''
+        OR r.pickup_time IS NULL OR TRIM(r.pickup_time) IN ('', 'ASAP')
+        OR r.pickup_time = d.pickup_time
+      );
   `);
 };
 
@@ -574,25 +599,49 @@ app.get("/api/requests", async (req, res) => {
     const requests = await pool.query(`
       SELECT
         r.*,
-        COALESCE(NULLIF(r.title, ''), d.food_name, 'Food pickup') AS title,
-        COALESCE(NULLIF(r.quantity, ''), d.quantity, 'N/A') AS quantity,
-        COALESCE(NULLIF(r.category, ''), d.category, '') AS category,
-        COALESCE(NULLIF(r.image, ''), d.image, '') AS image,
-        COALESCE(NULLIF(r.pickup_address, ''), NULLIF(r.address, ''), d.address, '') AS pickup_address,
-        COALESCE(NULLIF(r.address, ''), NULLIF(r.pickup_address, ''), d.address, '') AS address,
         COALESCE(
-          NULLIF(r.pickup_time, ''),
-          NULLIF(CONCAT_WS(' at ', NULLIF(TRIM(d.pickup_date), ''), NULLIF(TRIM(d.pickup_time), '')), ''),
+          NULLIF(TRIM(d.food_name), ''),
+          NULLIF(NULLIF(NULLIF(TRIM(r.title), ''), 'Unnamed food'), 'Food pickup'),
+          'Food pickup'
+        ) AS title,
+        COALESCE(
+          NULLIF(TRIM(d.quantity), ''),
+          NULLIF(NULLIF(TRIM(r.quantity), ''), 'N/A'),
+          'N/A'
+        ) AS quantity,
+        COALESCE(NULLIF(TRIM(d.category), ''), NULLIF(TRIM(r.category), ''), '') AS category,
+        COALESCE(NULLIF(d.image, ''), NULLIF(r.image, ''), '') AS image,
+        COALESCE(NULLIF(TRIM(d.address), ''), NULLIF(TRIM(r.pickup_address), ''), NULLIF(TRIM(r.address), ''), '') AS pickup_address,
+        COALESCE(NULLIF(TRIM(d.address), ''), NULLIF(TRIM(r.address), ''), NULLIF(TRIM(r.pickup_address), ''), '') AS address,
+        COALESCE(
+          NULLIF(TRIM(CONCAT_WS(' at ', NULLIF(TRIM(d.pickup_date), ''), NULLIF(TRIM(d.pickup_time), ''))), ''),
+          NULLIF(TRIM(r.pickup_time), ''),
           'ASAP'
         ) AS pickup_time,
         d.pickup_date AS pickup_date,
-        COALESCE(NULLIF(r.notes, ''), d.notes, '') AS notes,
-        COALESCE(NULLIF(r.donor_phone, ''), d.donor_phone, u.phone, '') AS donor_phone,
-        COALESCE(NULLIF(r.donor_email, ''), d.donor_email, u.email, '') AS donor_email,
-        COALESCE(NULLIF(r.donor_name, ''), d.donor_name, u.full_name, 'Donor Partner') AS donor_name
+        COALESCE(NULLIF(TRIM(d.notes), ''), NULLIF(TRIM(r.notes), ''), '') AS notes,
+        COALESCE(NULLIF(TRIM(r.donor_phone), ''), NULLIF(TRIM(d.donor_phone), ''), u.phone, '') AS donor_phone,
+        COALESCE(NULLIF(TRIM(r.donor_email), ''), NULLIF(TRIM(d.donor_email), ''), u.email, '') AS donor_email,
+        COALESCE(
+          NULLIF(TRIM(d.donor_name), ''),
+          NULLIF(NULLIF(NULLIF(TRIM(r.donor_name), ''), 'Unknown Donor'), 'Donor Partner'),
+          u.full_name,
+          'Donor Partner'
+        ) AS donor_name
       FROM requests r
       LEFT JOIN donations d ON r.donation_id = d.id
-      LEFT JOIN users u ON d.donor_id = u.id
+      LEFT JOIN LATERAL (
+        SELECT id, phone, email, full_name
+        FROM users u
+        WHERE u.id = d.donor_id
+           OR (
+             d.donor_id IS NULL
+             AND NULLIF(TRIM(d.donor_email), '') IS NOT NULL
+             AND LOWER(u.email) = LOWER(TRIM(d.donor_email))
+           )
+        ORDER BY (u.id = d.donor_id) DESC, u.id ASC
+        LIMIT 1
+      ) u ON TRUE
       ORDER BY r.id DESC
     `);
     res.json({ requests: requests.rows });

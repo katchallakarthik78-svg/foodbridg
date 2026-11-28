@@ -23,7 +23,7 @@ function ReceiveFood() {
 
   const foods = donations.map((item) => ({
     ...item,
-    name: item.title || item.foodName || "Unnamed food",
+    name: item.title || item.foodName || item.food_name || "Unnamed food",
     quantity: item.quantity || item.serves || "N/A",
     location: item.address || item.location || "Unknown",
     image:
@@ -43,7 +43,7 @@ function ReceiveFood() {
       await addRequest({
         id: Date.now().toString(),
         donationId: food.id,
-        title: food.title || food.foodName || food.name,
+        title: food.title || food.foodName || food.food_name || food.name,
         quantity: food.quantity || food.serves || "N/A",
         status: "Accepted",
         image: food.image || "",
