@@ -40,42 +40,49 @@ function FoodDonation() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (submitting) return;
 
     const currentUser = getCurrentUser() || {};
     const nextDonationCount = (currentUser.donations || 0) + 1;
 
-    if (!formData.foodName || !formData.quantity || !formData.category) {
+    if (!formData.foodName || !formData.quantity || !formData.category || formData.category === "Select Category") {
       alert("Please complete the food name, quantity, and category.");
       return;
     }
 
-    const donationPayload = {
-      id: Date.now().toString(),
-      donorName: formData.donorName || currentUser.fullName || "Anonymous",
-      mobileNumber: formData.mobileNumber,
-      foodName: formData.foodName,
-      quantity: formData.quantity,
-      category: formData.category,
-      pickupDate: formData.pickupDate,
-      pickupTime: formData.pickupTime,
-      address: formData.address,
-      image: foodImage ? await fileToDataUrl(foodImage) : "",
-      status: "Available",
-      createdAt: new Date().toISOString(),
-    };
+    setSubmitting(true);
+    setNotice("");
 
     try {
+      const donationPayload = {
+        id: Date.now().toString(),
+        donorName: formData.donorName || currentUser.fullName || currentUser.full_name || "Anonymous",
+        mobileNumber: formData.mobileNumber,
+        foodName: formData.foodName,
+        quantity: formData.quantity,
+        category: formData.category,
+        pickupDate: formData.pickupDate,
+        pickupTime: formData.pickupTime,
+        address: formData.address,
+        image: foodImage ? await fileToDataUrl(foodImage) : "",
+        status: "Available",
+        createdAt: new Date().toISOString(),
+      };
+
       await addDonation(donationPayload);
       await updateProfile({ donations: nextDonationCount });
       // show small win popup instead of alert
       setShowWin(true);
     } catch (error) {
       setNotice(error.message || "Unable to submit donation. Please try again.");
+    } finally {
+      setSubmitting(false);
     }
   };
 
   const [showWin, setShowWin] = useState(false);
   const [notice, setNotice] = useState("");
+  const [submitting, setSubmitting] = useState(false);
 
   const handleReveal = () => {
     // pick a random reward and persist so Rewards page can show it
@@ -87,18 +94,18 @@ function FoodDonation() {
       localStorage.setItem('redeemedRewards', JSON.stringify(updated));
       // store an openReward marker so Rewards page opens detail
       localStorage.setItem('openReward', JSON.stringify(reward));
-    } catch (e) {}
+    } catch (e) { }
     setShowWin(false);
     navigate('/rewards');
   };
 
   return (
     <div
-  className="donation-page"
-  style={{
-    backgroundImage: `url(${bgImage})`,
-  }}
->
+      className="donation-page"
+      style={{
+        backgroundImage: `url(${bgImage})`,
+      }}
+    >
       <div className="donation-card">
         <div className="header">
           <span className="food-icon">🍱</span>
@@ -164,29 +171,29 @@ function FoodDonation() {
             </select>
           </div>
           <div className="input-group">
-  <label>Upload Food Image</label>
+            <label>Upload Food Image</label>
 
-  <input
-    type="file"
-    accept="image/*"
-    onChange={(e) => setFoodImage(e.target.files[0])}
-  />
+            <input
+              type="file"
+              accept="image/*"
+              onChange={(e) => setFoodImage(e.target.files[0])}
+            />
 
-  {foodImage && (
-    <img
-      src={URL.createObjectURL(foodImage)}
-      alt="Food Preview"
-      style={{
-        width: "200px",
-        height: "150px",
-        objectFit: "cover",
-        marginTop: "10px",
-        borderRadius: "10px",
-        border: "2px solid #ddd",
-      }}
-    />
-  )}
-</div>
+            {foodImage && (
+              <img
+                src={URL.createObjectURL(foodImage)}
+                alt="Food Preview"
+                style={{
+                  width: "200px",
+                  height: "150px",
+                  objectFit: "cover",
+                  marginTop: "10px",
+                  borderRadius: "10px",
+                  border: "2px solid #ddd",
+                }}
+              />
+            )}
+          </div>
 
           <div className="row">
             <div className="input-group">
@@ -230,10 +237,10 @@ function FoodDonation() {
               onChange={handleChange}
             ></textarea>
           </div>
-          
 
-          <button type="submit" className="donate-btn">
-            ❤️ Donate Now
+
+          <button type="submit" className="donate-btn" disabled={submitting}>
+            {submitting ? "Submitting..." : "❤️ Donate Now"}
           </button>
         </form>
 

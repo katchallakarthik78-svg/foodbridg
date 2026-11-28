@@ -104,6 +104,7 @@ const ensureTables = async () => {
 
     ALTER TABLE requests ADD COLUMN IF NOT EXISTS donor_phone TEXT;
     ALTER TABLE requests ADD COLUMN IF NOT EXISTS donor_email TEXT;
+    ALTER TABLE requests ADD COLUMN IF NOT EXISTS notes TEXT;
   `);
 };
 
@@ -444,14 +445,32 @@ app.put("/api/users/me", async (req, res) => {
 app.get("/api/donations", async (req, res) => {
   try {
     const donations = await pool.query(`
-      SELECT 
+      SELECT
         d.*,
         COALESCE(NULLIF(d.donor_phone, ''), u.phone, '') AS donor_phone,
         COALESCE(NULLIF(d.donor_email, ''), u.email, '') AS donor_email,
         COALESCE(NULLIF(d.donor_name, ''), u.full_name, 'Unknown Donor') AS donor_name
       FROM donations d
-      LEFT JOIN users u ON (d.donor_id = u.id) OR (u.role = 'Donor' AND LOWER(u.full_name) LIKE '%' || LOWER(d.donor_name) || '%')
-      ORDER BY d.created_at DESC
+      LEFT JOIN LATERAL (
+        SELECT id, phone, email, full_name
+        FROM users u
+        WHERE u.id = d.donor_id
+           OR (
+             d.donor_id IS NULL
+             AND NULLIF(TRIM(d.donor_email), '') IS NOT NULL
+             AND LOWER(u.email) = LOWER(TRIM(d.donor_email))
+           )
+           OR (
+             d.donor_id IS NULL
+             AND NULLIF(TRIM(d.donor_email), '') IS NULL
+             AND NULLIF(TRIM(d.donor_name), '') IS NOT NULL
+             AND u.role = 'Donor'
+             AND LOWER(u.full_name) = LOWER(TRIM(d.donor_name))
+           )
+        ORDER BY (u.id = d.donor_id) DESC, u.id ASC
+        LIMIT 1
+      ) u ON TRUE
+      ORDER BY d.created_at DESC, d.id DESC
     `);
     res.json({ donations: donations.rows });
   } catch (error) {
@@ -553,8 +572,21 @@ app.put("/api/donations/:id", async (req, res) => {
 app.get("/api/requests", async (req, res) => {
   try {
     const requests = await pool.query(`
-      SELECT 
+      SELECT
         r.*,
+        COALESCE(NULLIF(r.title, ''), d.food_name, 'Food pickup') AS title,
+        COALESCE(NULLIF(r.quantity, ''), d.quantity, 'N/A') AS quantity,
+        COALESCE(NULLIF(r.category, ''), d.category, '') AS category,
+        COALESCE(NULLIF(r.image, ''), d.image, '') AS image,
+        COALESCE(NULLIF(r.pickup_address, ''), NULLIF(r.address, ''), d.address, '') AS pickup_address,
+        COALESCE(NULLIF(r.address, ''), NULLIF(r.pickup_address, ''), d.address, '') AS address,
+        COALESCE(
+          NULLIF(r.pickup_time, ''),
+          NULLIF(CONCAT_WS(' at ', NULLIF(TRIM(d.pickup_date), ''), NULLIF(TRIM(d.pickup_time), '')), ''),
+          'ASAP'
+        ) AS pickup_time,
+        d.pickup_date AS pickup_date,
+        COALESCE(NULLIF(r.notes, ''), d.notes, '') AS notes,
         COALESCE(NULLIF(r.donor_phone, ''), d.donor_phone, u.phone, '') AS donor_phone,
         COALESCE(NULLIF(r.donor_email, ''), d.donor_email, u.email, '') AS donor_email,
         COALESCE(NULLIF(r.donor_name, ''), d.donor_name, u.full_name, 'Donor Partner') AS donor_name
@@ -573,15 +605,23 @@ app.get("/api/requests", async (req, res) => {
 app.post("/api/requests", async (req, res) => {
   try {
     const request = req.body;
+    const donationId = request.donationId || request.donation_id || null;
+    if (donationId != null) {
+      const existing = await pool.query("SELECT * FROM requests WHERE donation_id = $1 LIMIT 1", [donationId]);
+      if (existing.rows.length > 0) {
+        return res.json({ request: existing.rows[0] });
+      }
+    }
+
     const donorPhone = request.donorPhone || request.donor_phone || null;
     const donorEmail = request.donorEmail || request.donor_email || null;
 
     const insert = await pool.query(
-      `INSERT INTO requests (donation_id, title, quantity, status, image, donor_name, category, address, pickup_address, pickup_time, dropoff_address, ngo_name, accepted_at, source, assigned_to, pickup_location, dropoff_location, reward_points, meals_saved, donor_phone, donor_email)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21)
+      `INSERT INTO requests (donation_id, title, quantity, status, image, donor_name, category, address, pickup_address, pickup_time, dropoff_address, ngo_name, accepted_at, source, assigned_to, pickup_location, dropoff_location, reward_points, meals_saved, donor_phone, donor_email, notes)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22)
        RETURNING *`,
       [
-        request.donationId || request.donation_id,
+        donationId,
         request.title,
         request.quantity,
         request.status || "Requested",
@@ -602,6 +642,7 @@ app.post("/api/requests", async (req, res) => {
         request.meals_saved,
         donorPhone,
         donorEmail,
+        request.notes || null,
       ]
     );
     res.json({ request: insert.rows[0] });
@@ -644,7 +685,25 @@ app.put("/api/requests/:id", async (req, res) => {
     values.push(req.params.id);
 
     const updated = await pool.query(query, values);
-    res.json({ request: updated.rows[0] });
+    const updatedRow = updated.rows[0];
+
+    if (updatedRow?.donation_id && updates.status) {
+      const statusMap = {
+        volunteer_assigned: "Pending pickup",
+        picked_up: "In Progress",
+        delivering: "In Progress",
+        delivered: "Delivered",
+      };
+      const mappedDonationStatus = statusMap[String(updates.status).trim().toLowerCase()];
+      if (mappedDonationStatus) {
+        await pool.query("UPDATE donations SET status = $1 WHERE id = $2", [
+          mappedDonationStatus,
+          updatedRow.donation_id,
+        ]);
+      }
+    }
+
+    res.json({ request: updatedRow });
   } catch (error) {
     console.error(error);
     res.status(500).json({ error: "Unable to update request." });

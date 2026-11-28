@@ -22,7 +22,7 @@ function DonorDashboard() {
   const [donations, setDonations] = useState([]);
   const [loading, setLoading] = useState(true);
   const [stats, setStats] = useState({
-    total: Number(currentUser.donations || 0),
+    total: 0,
     active: 0,
     completed: 0,
     peopleServed: 0,
@@ -51,15 +51,37 @@ useEffect(() => {
   const loadDonations = async () => {
     try {
       const items = await getDonations();
+      const currentEmail = (currentUser.email || "").toString().trim().toLowerCase();
+      const currentName = (currentUser.fullName || currentUser.full_name || "").toString().trim().toLowerCase();
+      const currentId = currentUser.id != null ? String(currentUser.id) : null;
+
+      const seenIds = new Set();
       const userDonations = (items || []).filter((item) => {
-        const donorName = (item.donorName || item.donor_name || "").toString().toLowerCase();
-        const currentEmail = (currentUser.email || "").toString().toLowerCase();
-        const currentName = (currentUser.fullName || currentUser.full_name || "").toString().toLowerCase();
-        const itemEmail = (item.email || "").toString().toLowerCase();
-        return !itemEmail || itemEmail === currentEmail || donorName === currentName || donorName === (currentUser.fullName || "").toLowerCase();
+        if (!item) return false;
+        const dedupKey = item.id != null
+          ? String(item.id)
+          : `${item.foodName || item.food_name || ""}-${item.created_at || item.createdAt || ""}`;
+        if (seenIds.has(dedupKey)) return false;
+
+        const itemEmail = (item.donor_email || item.donorEmail || item.email || "").toString().trim().toLowerCase();
+        const donorName = (item.donorName || item.donor_name || "").toString().trim().toLowerCase();
+        const itemDonorId = item.donor_id != null ? String(item.donor_id) : null;
+
+        let belongsToUser = false;
+        if (currentId && itemDonorId) {
+          belongsToUser = itemDonorId === currentId;
+        } else if (currentEmail && itemEmail) {
+          belongsToUser = itemEmail === currentEmail;
+        } else if (currentName && donorName && !itemEmail) {
+          belongsToUser = donorName === currentName;
+        }
+
+        if (!belongsToUser) return false;
+        seenIds.add(dedupKey);
+        return true;
       });
 
-      const total = userDonations.length > 0 ? userDonations.length : Number(currentUser.donations || 0);
+      const total = userDonations.length;
       const active = userDonations.filter((item) => {
         const status = (item.status || "").toString().trim().toLowerCase();
         return ["available", "accepted", "pending pickup", "claimed", "active", "requested", "in progress"].includes(status);
@@ -85,7 +107,7 @@ useEffect(() => {
     } catch (error) {
       console.error("Unable to load donor donations", error);
       setDonations([]);
-      setStats({ total: Number(currentUser.donations || 0), active: 0, completed: 0, peopleServed: 0 });
+      setStats({ total: 0, active: 0, completed: 0, peopleServed: 0 });
       setStatusData([
         { name: "Available", value: 0 },
         { name: "Pending pickup", value: 0 },
@@ -98,11 +120,11 @@ useEffect(() => {
   };
 
   loadDonations();
-  }, [currentUser.email, currentUser.fullName, currentUser.full_name, currentUser.donations]);
+  }, [currentUser.id, currentUser.email, currentUser.fullName, currentUser.full_name]);
 
 const filteredDonations = donations.filter((item) => {
   const matchesStatus = selectedTab === "All" || item.status === selectedTab;
-  const title = (item.foodName || item.title || "").toString().toLowerCase();
+  const title = (item.foodName || item.food_name || item.title || "").toString().toLowerCase();
   const matchesSearch = title.includes(searchTerm.toLowerCase());
   return matchesStatus && matchesSearch;
 });
@@ -238,10 +260,12 @@ const filteredDonations = donations.filter((item) => {
         <p>Create your first donation to see it here.</p>
       </div>
     ) : (
-      filteredDonations.map((item) => (
+      filteredDonations.map((item) => {
+        const foodTitle = item.foodName || item.food_name || item.title || "Food Donation";
+        return (
         <div className="food-card" key={item.id}>
-          <img src={item.image || ""} alt={item.foodName || item.title || "Donation"} />
-          <h3>{item.foodName || item.title}</h3>
+          {item.image ? <img src={item.image} alt={foodTitle} /> : null}
+          <h3>{foodTitle}</h3>
           <p className="food-card-qty"><strong>Quantity:</strong> {item.quantity || item.serves || "Quantity not provided"}</p>
           {item.category && <p className="food-card-sub"><strong>Category:</strong> {item.category}</p>}
           <div className="donor-card-details">
@@ -265,7 +289,8 @@ const filteredDonations = donations.filter((item) => {
             </span>
           </div>
         </div>
-      ))
+        );
+      })
     )}
   </div>
 

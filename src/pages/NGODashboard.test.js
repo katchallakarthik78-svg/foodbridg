@@ -105,7 +105,8 @@ describe("NGODashboard volunteer flow", () => {
       </MemoryRouter>
     );
 
-    fireEvent.click(screen.getByRole("button", { name: /my pickups/i }));
+    const myPickupsBtn = await screen.findByRole("button", { name: /my pickups/i });
+    fireEvent.click(myPickupsBtn);
 
     await waitFor(() => expect(screen.getByText("Soup")).toBeInTheDocument());
   });
@@ -133,5 +134,25 @@ describe("NGODashboard volunteer flow", () => {
 
     expect(screen.getByText(/impact summary/i)).toBeInTheDocument();
     expect(screen.getByText("Ava Patel")).toBeInTheDocument();
+  });
+
+  it("shows empty state instead of fake sample pickups when no requests exist", async () => {
+    getRequests.mockResolvedValue([]);
+
+    render(
+      <MemoryRouter initialEntries={["/volunteer"]}>
+        <Routes>
+          <Route path="/volunteer" element={<VolunteerDashboard />} />
+        </Routes>
+      </MemoryRouter>
+    );
+
+    expect(await screen.findByText("No new volunteer pickups available yet.")).toBeInTheDocument();
+    expect(screen.queryByText(/Fresh Veg Biryani & Curry/i)).not.toBeInTheDocument();
+
+    const myPickupsBtn = await screen.findByRole("button", { name: /my pickups/i });
+    fireEvent.click(myPickupsBtn);
+    expect(await screen.findByText(/No active pickups yet/i)).toBeInTheDocument();
+    expect(screen.queryByText(/Surplus Banquet Lunch Packs/i)).not.toBeInTheDocument();
   });
 });

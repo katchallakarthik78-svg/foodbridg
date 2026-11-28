@@ -12,7 +12,7 @@ import {
   Line,
   CartesianGrid,
 } from "recharts";
-import { getDonations, addRequest, updateDonation } from "../api";
+import { getCurrentUser, getDonations, addRequest, updateDonation } from "../api";
 
 const normalizeDonation = (item) => ({
   ...item,
@@ -110,6 +110,12 @@ function NGODashboard() {
     if (!selectedDonation) return;
 
     try {
+      const currentNgo = getCurrentUser() || {};
+      const ngoName = currentNgo.fullName || currentNgo.full_name || "NGO Recipient";
+      const pickupSchedule = [selectedDonation.pickupDate, selectedDonation.pickupTime]
+        .filter(Boolean)
+        .join(" at ");
+
       await addRequest({
         id: Date.now().toString(),
         donationId: selectedDonation.id,
@@ -122,8 +128,11 @@ function NGODashboard() {
         donorPhone: selectedDonation.donorPhone || "",
         donorEmail: selectedDonation.donorEmail || "",
         category: selectedDonation.category || "",
+        notes: selectedDonation.notes || "",
         address: selectedDonation.address || "",
         pickup_address: selectedDonation.address || "",
+        pickup_time: pickupSchedule || "ASAP",
+        ngo_name: ngoName,
         dropoff_address: selectedDonation.dropoff_address || selectedDonation.dropoffAddress || "Recipient location pending",
         acceptedAt: new Date().toISOString(),
       });

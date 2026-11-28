@@ -1,6 +1,6 @@
 import Footer from "../components/Footer";
 import { useState, useEffect } from "react";
-import { addRequest, getDonations, updateDonation } from "../api";
+import { addRequest, getCurrentUser, getDonations, updateDonation } from "../api";
 
 function ReceiveFood() {
   const [donations, setDonations] = useState([]);
@@ -33,6 +33,12 @@ function ReceiveFood() {
 
   const handleAcceptDonation = async (food) => {
     try {
+      const currentNgo = getCurrentUser() || {};
+      const ngoName = food.ngo_name || food.ngoName || currentNgo.fullName || currentNgo.full_name || "NGO Request";
+      const pickupSchedule = [food.pickup_date || food.pickupDate, food.pickup_time || food.pickupTime]
+        .filter(Boolean)
+        .join(" at ");
+
       await updateDonation(String(food.id), { status: "Accepted" });
       await addRequest({
         id: Date.now().toString(),
@@ -45,11 +51,12 @@ function ReceiveFood() {
         donorPhone: food.donorPhone || food.donor_phone || food.phone || "",
         donorEmail: food.donorEmail || food.donor_email || food.email || "",
         category: food.category || "",
+        notes: food.notes || "",
         address: food.address || food.location || "",
         pickup_address: food.address || food.location || "",
-        pickup_time: food.pickup_time || food.pickupTime || "ASAP",
+        pickup_time: pickupSchedule || "ASAP",
         dropoff_address: food.dropoff_address || food.dropoffAddress || "Recipient location pending",
-        ngo_name: food.ngo_name || food.ngoName || "NGO Request",
+        ngo_name: ngoName,
         acceptedAt: new Date().toISOString(),
         source: "Browse Donations",
         assigned_to: null,

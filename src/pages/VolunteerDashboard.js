@@ -4,8 +4,6 @@ import { getCurrentUser, getRequests, updateRequest } from "../api";
 import "../styles/VolunteerDashboard.css";
 
 const STATUS_STEPS = ["volunteer_assigned", "picked_up", "delivering", "delivered"];
-const DEFAULT_PICKUP = { lat: 17.6900, lng: 83.2182 };
-const DEFAULT_DROPOFF = { lat: 17.7062, lng: 83.2926 };
 export const DEFAULT_ORIGIN_ADDRESS = "Vignan's Institute of Information Technology, Duvvada, Visakhapatnam, Andhra Pradesh 530049";
 
 export const getRouteOrigin = (currentLocation) => {
@@ -18,6 +16,12 @@ export const getRouteOrigin = (currentLocation) => {
 const normalizeRequest = (request) => {
   const status = (request?.status || "accepted").toString().trim().toLowerCase();
   const quantityValue = Number.parseInt(request?.quantity ?? request?.serves, 10);
+  const rawPickupDate = request?.pickup_date || request?.pickupDate || "";
+  const rawPickupTime = request?.pickup_time || request?.pickupTime || "";
+  const formattedPickupTime =
+    rawPickupTime && rawPickupDate && !rawPickupTime.includes(rawPickupDate)
+      ? `${rawPickupDate} at ${rawPickupTime}`
+      : rawPickupTime || rawPickupDate || "ASAP";
 
   return {
     id: request?.id,
@@ -33,115 +37,17 @@ const normalizeRequest = (request) => {
     pickup_address: request?.pickup_address || request?.address || request?.location || "Pickup address not provided",
     dropoff_address:
       request?.dropoff_address || request?.dropoffAddress || "Delivery location not provided",
-    pickup_time: request?.pickup_time || request?.pickupTime || "ASAP",
+    pickup_time: formattedPickupTime,
     distance_km: typeof request?.distance_km === "number" ? request.distance_km : null,
     reward_points: request?.reward_points ?? 20,
     status: status || "accepted",
     assigned_to: request?.assigned_to || request?.assignedTo || null,
-    pickup_location: request?.pickup_location || DEFAULT_PICKUP,
-    dropoff_location: request?.dropoff_location || DEFAULT_DROPOFF,
+    pickup_location: request?.pickup_location || null,
+    dropoff_location: request?.dropoff_location || null,
     request_data: request,
     meals_saved: Number.isFinite(quantityValue) && quantityValue > 0 ? quantityValue : 10,
   };
 };
-
-const DEFAULT_OPPORTUNITIES = [
-  {
-    id: "sample-1",
-    food_name: "Fresh Veg Biryani & Curry (35 Meals)",
-    donor_name: "Green Leaf Restaurant (Karthik)",
-    donor_phone: "+91 98765 43210",
-    donor_email: "donor@foodbridge.org",
-    ngo_name: "Hope Foundation Shelter",
-    quantity: "35 meals",
-    category: "Prepared Hot Meals",
-    pickup_address: "Door No. 12-4, Main Road, Gajuwaka, Visakhapatnam, AP 530026",
-    dropoff_address: "Hope Foundation Shelter, Sector 4, MVP Colony, Visakhapatnam, AP 530017",
-    pickup_time: "Today, 02:30 PM",
-    distance_km: 4.8,
-    live_distance_km: 4.8,
-    live_eta_minutes: 15,
-    reward_points: 35,
-    meals_saved: 35,
-    status: "accepted",
-    assigned_to: null,
-    notes: "Packed in insulated thermal catering containers. Ready for pickup at the side dispatch door.",
-    pickup_location: { lat: 17.6900, lng: 83.2182 },
-    dropoff_location: { lat: 17.7062, lng: 83.2926 },
-  },
-  {
-    id: "sample-2",
-    food_name: "Bakery Assorted Breads & Pastries (25 Boxes)",
-    donor_name: "Royal Bakers & Sweets",
-    donor_phone: "+91 91234 56789",
-    donor_email: "royalbakers@foodbridge.org",
-    ngo_name: "Karuna Orphanage Home",
-    quantity: "25 boxes",
-    category: "Bakery & Packaged",
-    pickup_address: "Plot 88, Siripuram Junction, Visakhapatnam, AP 530003",
-    dropoff_address: "Karuna Home, Near Zoo Road, Arilova, Visakhapatnam, AP 530040",
-    pickup_time: "Today, 04:00 PM",
-    distance_km: 6.2,
-    live_distance_km: 6.2,
-    live_eta_minutes: 20,
-    reward_points: 25,
-    meals_saved: 25,
-    status: "accepted",
-    assigned_to: null,
-    notes: "All breads baked fresh today morning, packaged in sealed food-grade cartons.",
-    pickup_location: { lat: 17.7200, lng: 83.3100 },
-    dropoff_location: { lat: 17.7500, lng: 83.3300 },
-  },
-  {
-    id: "sample-3",
-    food_name: "South Indian Thali Meal Trays (30 Packs)",
-    donor_name: "Annapurna Catering Services",
-    donor_phone: "+91 94401 23456",
-    donor_email: "annapurna@foodbridge.org",
-    ngo_name: "Sneha Old Age Care Home",
-    quantity: "30 packs",
-    category: "Vegetarian Meals",
-    pickup_address: "Dwaraka Nagar 2nd Lane, Visakhapatnam, AP 530016",
-    dropoff_address: "Sneha Old Age Home, Seethammadhara, Visakhapatnam, AP 530013",
-    pickup_time: "Today, 01:15 PM",
-    distance_km: 3.5,
-    live_distance_km: 3.5,
-    live_eta_minutes: 12,
-    reward_points: 30,
-    meals_saved: 30,
-    status: "accepted",
-    assigned_to: null,
-    notes: "Hot packed lunch trays with rice, sambar, curry, and curd.",
-    pickup_location: { lat: 17.7250, lng: 83.3050 },
-    dropoff_location: { lat: 17.7400, lng: 83.3150 },
-  },
-];
-
-const DEFAULT_MY_PICKUPS = [
-  {
-    id: "active-sample-1",
-    food_name: "Surplus Banquet Lunch Packs (50 Meals)",
-    donor_name: "Grand Horizon Banquet Hall",
-    donor_phone: "+91 99887 76655",
-    donor_email: "banquet@grandhorizon.in",
-    ngo_name: "Mother Teresa Care Home",
-    quantity: "50 meals",
-    category: "Prepared Meals",
-    pickup_address: "Grand Horizon Hall, VIP Road, CBM Compound, Visakhapatnam, AP 530003",
-    dropoff_address: "Mother Teresa Care Home, Resapuvanipalem, Visakhapatnam, AP 530013",
-    pickup_time: "Today, 12:45 PM",
-    distance_km: 3.8,
-    live_distance_km: 3.8,
-    live_eta_minutes: 10,
-    reward_points: 50,
-    meals_saved: 50,
-    status: "picked_up",
-    assigned_to: "hero@foodbridge.org",
-    notes: "Ask for Manager Srinivas at the front desk. Food is pre-loaded on catering carts.",
-    pickup_location: { lat: 17.7220, lng: 83.3150 },
-    dropoff_location: { lat: 17.7340, lng: 83.3190 },
-  },
-];
 
 const geocodeCache = {};
 const geocodeAddress = async (address) => {
@@ -245,10 +151,19 @@ export default function VolunteerDashboard() {
       (Array.isArray(stored) ? stored : []).map(async (request) => {
         const item = normalizeRequest(request);
 
-        if (!item.pickup_location && item.pickup_address) {
+        if (
+          !item.pickup_location &&
+          item.pickup_address &&
+          item.pickup_address !== "Pickup address not provided"
+        ) {
           item.pickup_location = await geocodeAddress(item.pickup_address);
         }
-        if (!item.dropoff_location && item.dropoff_address) {
+        if (
+          !item.dropoff_location &&
+          item.dropoff_address &&
+          item.dropoff_address !== "Delivery location not provided" &&
+          item.dropoff_address !== "Recipient location pending"
+        ) {
           item.dropoff_location = await geocodeAddress(item.dropoff_address);
         }
 
@@ -284,12 +199,9 @@ export default function VolunteerDashboard() {
         item.assigned_to.toLowerCase() === volunteerEmail
     );
 
-    const activeOpen = openRequests.length > 0 ? openRequests : DEFAULT_OPPORTUNITIES;
-    const activeAssigned = assignedRequests.length > 0 ? assignedRequests : DEFAULT_MY_PICKUPS;
-
-    setStats(calculateStats(activeAssigned));
-    setOpportunities(activeOpen);
-    setMyPickups(activeAssigned);
+    setStats(calculateStats(assignedRequests));
+    setOpportunities(openRequests);
+    setMyPickups(assignedRequests);
   }, [volunteerEmail]);
 
   useEffect(() => {
@@ -359,10 +271,12 @@ export default function VolunteerDashboard() {
   };
 
   const openRoute = (item) => {
+    const rawAddress =
+      item.pickup_address && item.pickup_address !== "Pickup address not provided"
+        ? item.pickup_address
+        : item.address || item.location || "";
     const destination =
-      item.pickup_address ||
-      item.address ||
-      item.location ||
+      rawAddress ||
       (item.pickup_location ? `${item.pickup_location.lat},${item.pickup_location.lng}` : "");
 
     if (!destination) {
