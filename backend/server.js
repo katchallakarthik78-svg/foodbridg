@@ -598,7 +598,8 @@ app.get("/api/requests", async (req, res) => {
   try {
     const requests = await pool.query(`
       SELECT
-        r.*,
+        r.id::text AS id,
+        r.donation_id,
         COALESCE(
           NULLIF(TRIM(d.food_name), ''),
           NULLIF(NULLIF(NULLIF(TRIM(r.title), ''), 'Unnamed food'), 'Food pickup'),
@@ -609,6 +610,7 @@ app.get("/api/requests", async (req, res) => {
           NULLIF(NULLIF(TRIM(r.quantity), ''), 'N/A'),
           'N/A'
         ) AS quantity,
+        r.status,
         COALESCE(NULLIF(TRIM(d.category), ''), NULLIF(TRIM(r.category), ''), '') AS category,
         COALESCE(NULLIF(d.image, ''), NULLIF(r.image, ''), '') AS image,
         COALESCE(NULLIF(TRIM(d.address), ''), NULLIF(TRIM(r.pickup_address), ''), NULLIF(TRIM(r.address), ''), '') AS pickup_address,
@@ -619,6 +621,15 @@ app.get("/api/requests", async (req, res) => {
           'ASAP'
         ) AS pickup_time,
         d.pickup_date AS pickup_date,
+        r.dropoff_address,
+        r.ngo_name,
+        r.accepted_at,
+        r.source,
+        NULLIF(TRIM(r.assigned_to), '') AS assigned_to,
+        r.pickup_location,
+        r.dropoff_location,
+        r.reward_points,
+        r.meals_saved,
         COALESCE(NULLIF(TRIM(d.notes), ''), NULLIF(TRIM(r.notes), ''), '') AS notes,
         COALESCE(NULLIF(TRIM(r.donor_phone), ''), NULLIF(TRIM(d.donor_phone), ''), u.phone, '') AS donor_phone,
         COALESCE(NULLIF(TRIM(r.donor_email), ''), NULLIF(TRIM(d.donor_email), ''), u.email, '') AS donor_email,
@@ -627,7 +638,9 @@ app.get("/api/requests", async (req, res) => {
           NULLIF(NULLIF(NULLIF(TRIM(r.donor_name), ''), 'Unknown Donor'), 'Donor Partner'),
           u.full_name,
           'Donor Partner'
-        ) AS donor_name
+        ) AS donor_name,
+        0 AS sort_group,
+        r.id AS sort_id
       FROM requests r
       LEFT JOIN donations d ON r.donation_id = d.id
       LEFT JOIN LATERAL (
@@ -642,7 +655,58 @@ app.get("/api/requests", async (req, res) => {
         ORDER BY (u.id = d.donor_id) DESC, u.id ASC
         LIMIT 1
       ) u ON TRUE
-      ORDER BY r.id DESC
+
+      UNION ALL
+
+      SELECT
+        'donation-' || d.id::text AS id,
+        d.id AS donation_id,
+        COALESCE(NULLIF(TRIM(d.food_name), ''), 'Food pickup') AS title,
+        COALESCE(NULLIF(TRIM(d.quantity), ''), 'N/A') AS quantity,
+        COALESCE(NULLIF(TRIM(d.status), ''), 'Available') AS status,
+        COALESCE(NULLIF(TRIM(d.category), ''), '') AS category,
+        COALESCE(NULLIF(d.image, ''), '') AS image,
+        COALESCE(NULLIF(TRIM(d.address), ''), '') AS pickup_address,
+        COALESCE(NULLIF(TRIM(d.address), ''), '') AS address,
+        COALESCE(
+          NULLIF(TRIM(CONCAT_WS(' at ', NULLIF(TRIM(d.pickup_date), ''), NULLIF(TRIM(d.pickup_time), ''))), ''),
+          'ASAP'
+        ) AS pickup_time,
+        d.pickup_date AS pickup_date,
+        'Delivery location pending NGO claim' AS dropoff_address,
+        'Direct Donor Pickup' AS ngo_name,
+        d.created_at AS accepted_at,
+        'Donor Listing' AS source,
+        NULL::text AS assigned_to,
+        NULL::jsonb AS pickup_location,
+        NULL::jsonb AS dropoff_location,
+        20 AS reward_points,
+        NULL::integer AS meals_saved,
+        COALESCE(NULLIF(TRIM(d.notes), ''), '') AS notes,
+        COALESCE(NULLIF(TRIM(d.donor_phone), ''), u.phone, '') AS donor_phone,
+        COALESCE(NULLIF(TRIM(d.donor_email), ''), u.email, '') AS donor_email,
+        COALESCE(NULLIF(TRIM(d.donor_name), ''), u.full_name, 'Donor Partner') AS donor_name,
+        1 AS sort_group,
+        d.id AS sort_id
+      FROM donations d
+      LEFT JOIN LATERAL (
+        SELECT id, phone, email, full_name
+        FROM users u
+        WHERE u.id = d.donor_id
+           OR (
+             d.donor_id IS NULL
+             AND NULLIF(TRIM(d.donor_email), '') IS NOT NULL
+             AND LOWER(u.email) = LOWER(TRIM(d.donor_email))
+           )
+        ORDER BY (u.id = d.donor_id) DESC, u.id ASC
+        LIMIT 1
+      ) u ON TRUE
+      WHERE LOWER(TRIM(COALESCE(d.status, 'available'))) IN ('available', 'accepted', 'requested')
+        AND NOT EXISTS (
+          SELECT 1 FROM requests r2 WHERE r2.donation_id = d.id
+        )
+
+      ORDER BY sort_group ASC, sort_id DESC
     `);
     res.json({ requests: requests.rows });
   } catch (error) {
@@ -704,6 +768,52 @@ app.post("/api/requests", async (req, res) => {
 app.put("/api/requests/:id", async (req, res) => {
   try {
     const updates = req.body;
+    const rawId = String(req.params.id || "");
+    let targetRequestId = rawId;
+
+    if (rawId.startsWith("donation-")) {
+      const donationId = Number.parseInt(rawId.replace("donation-", ""), 10);
+      if (!Number.isFinite(donationId)) {
+        return res.status(400).json({ error: "Invalid donation request id." });
+      }
+      const existingReq = await pool.query("SELECT * FROM requests WHERE donation_id = $1 LIMIT 1", [donationId]);
+      if (existingReq.rows.length > 0) {
+        targetRequestId = String(existingReq.rows[0].id);
+      } else {
+        const donRes = await pool.query("SELECT * FROM donations WHERE id = $1 LIMIT 1", [donationId]);
+        const d = donRes.rows[0];
+        if (!d) {
+          return res.status(404).json({ error: "Donation not found." });
+        }
+        const pickupSchedule = [d.pickup_date, d.pickup_time].filter(Boolean).join(" at ") || "ASAP";
+        const inserted = await pool.query(
+          `INSERT INTO requests (donation_id, title, quantity, status, image, donor_name, category, address, pickup_address, pickup_time, dropoff_address, ngo_name, accepted_at, source, assigned_to, donor_phone, donor_email, notes)
+           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,NOW(),$13,$14,$15,$16,$17)
+           RETURNING *`,
+          [
+            d.id,
+            d.food_name || "Food pickup",
+            d.quantity || "N/A",
+            updates.status || "volunteer_assigned",
+            d.image || "",
+            d.donor_name || "Donor Partner",
+            d.category || "",
+            d.address || "",
+            d.address || "",
+            pickupSchedule,
+            updates.dropoff_address || "Delivery location pending NGO claim",
+            updates.ngo_name || "Direct Donor Pickup",
+            "Volunteer Portal",
+            updates.assigned_to || null,
+            d.donor_phone || null,
+            d.donor_email || null,
+            d.notes || null,
+          ]
+        );
+        targetRequestId = String(inserted.rows[0].id);
+      }
+    }
+
     const fields = [];
     const values = [];
     let index = 1;
@@ -731,7 +841,7 @@ app.put("/api/requests/:id", async (req, res) => {
     }
 
     const query = `UPDATE requests SET ${fields.join(", ")} WHERE id = $${index} RETURNING *`;
-    values.push(req.params.id);
+    values.push(targetRequestId);
 
     const updated = await pool.query(query, values);
     const updatedRow = updated.rows[0];
@@ -764,10 +874,15 @@ app.put("/api/requests/:id", async (req, res) => {
 const startServer = async () => {
   try {
     await ensureTablesSafe();
-    const host = process.env.HOST || (process.env.NODE_ENV === "production" ? "0.0.0.0" : "127.0.0.1");
-    app.listen(port, host, () => {
-      console.log(`Backend listening on http://${host}:${port}`);
-    });
+    const host = process.env.HOST;
+    const onReady = () => {
+      console.log(`Backend listening on http://${host || "localhost"}:${port}`);
+    };
+    if (host) {
+      app.listen(port, host, onReady);
+    } else {
+      app.listen(port, onReady);
+    }
   } catch (error) {
     console.error("Failed to start server", error);
   }

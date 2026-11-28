@@ -716,7 +716,7 @@ export default function VolunteerDashboard() {
               <button className="btn-secondary" onClick={() => openRoute(selectedOrder)}>
                 🗺️ Open Route in Maps
               </button>
-              {selectedOrder.status === "accepted" && (
+              {["accepted", "requested", "available"].includes(selectedOrder.status) && (
                 <button
                   className="btn-primary"
                   onClick={() => {
@@ -727,7 +727,7 @@ export default function VolunteerDashboard() {
                   🚚 Accept Pickup
                 </button>
               )}
-              {selectedOrder.status !== "accepted" && selectedOrder.status !== "delivered" && (
+              {!["accepted", "requested", "available", "delivered"].includes(selectedOrder.status) && (
                 <button
                   className="btn-primary"
                   onClick={() => {
