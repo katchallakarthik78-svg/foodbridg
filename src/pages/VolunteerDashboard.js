@@ -120,19 +120,35 @@ const getCurrentLocation = () =>
   new Promise((resolve) => {
     if (!navigator.geolocation) return resolve(null);
 
+    let settled = false;
+    const finish = (value) => {
+      if (settled) return;
+      settled = true;
+      resolve(value);
+    };
+
+    const fallbackTimer = setTimeout(() => {
+      try {
+        navigator.geolocation.clearWatch(id);
+      } catch (e) {}
+      finish(null);
+    }, 2500);
+
     const id = navigator.geolocation.watchPosition(
       (position) => {
+        clearTimeout(fallbackTimer);
         navigator.geolocation.clearWatch(id);
-        resolve({
+        finish({
           lat: position.coords.latitude,
           lng: position.coords.longitude,
         });
       },
       () => {
+        clearTimeout(fallbackTimer);
         navigator.geolocation.clearWatch(id);
-        resolve(null);
+        finish(null);
       },
-      { enableHighAccuracy: true, maximumAge: 10000, timeout: 8000 }
+      { enableHighAccuracy: true, maximumAge: 10000, timeout: 2500 }
     );
   });
 
@@ -166,9 +182,10 @@ export default function VolunteerDashboard() {
 
   const loadRequests = useCallback(async () => {
     const stored = await getRequests();
-    const currentLocation = await getCurrentLocation();
+    const requestList = Array.isArray(stored) ? stored : [];
+    const currentLocation = requestList.length > 0 ? await getCurrentLocation() : null;
     const normalized = await Promise.all(
-      (Array.isArray(stored) ? stored : []).map(async (request) => {
+      requestList.map(async (request) => {
         const item = normalizeRequest(request);
 
         if (
@@ -210,7 +227,9 @@ export default function VolunteerDashboard() {
     );
 
     const openRequests = normalized.filter(
-      (item) => (item.status === "accepted" || item.status === "requested") && !item.assigned_to
+      (item) =>
+        (item.status === "accepted" || item.status === "requested" || item.status === "available") &&
+        !item.assigned_to
     );
     const assignedRequests = normalized.filter(
       (item) =>
